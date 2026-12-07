@@ -108,6 +108,7 @@ tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid
   <div class="header-right">
     <div class="last-updated" id="lastUpdated" title="Last time the city's violations layer was edited"></div>
     <div class="record-count-badge" id="qBadge">— in appeal</div>
+    <div class="record-count-badge" id="hBadge" style="cursor:pointer" title="Open the agenda for the next hearing"></div>
     <div class="record-count-badge" id="chip"></div>
     <a class="back" href="../">All desks</a>
     <button class="logout-btn" id="logoutBtn" style="display:none">Sign out</button>
@@ -201,18 +202,56 @@ function demoCases(hd){return[
 const addDays=(s,n)=>{const d=parseD(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const nextWed=()=>{let s=today();for(let i=0;i<7;i++){if(dow(s)==='Wednesday')return s;s=addDays(s,1)}return s};
 const HOLDER='t'+Math.random().toString(36).slice(2,10);
-let state={floor:277,counter:{year:'26',highest:0},year:'26',chair:'Patrick Gallagher',wards:{...WARDS},hearing:{date:nextWed(),minutes:addDays(nextWed(),-14),memo:today()},cases:[]};
+/* Hearing schedule. Seeded with the Board's "2027 Tentative Hearing Dates"; edited in Settings → Hearing schedule
+   (stored with the Desk settings, so everyone sees the same list once storage is shared). */
+const SCHEDULE_2027=['2027-01-13','2027-01-27','2027-02-10','2027-02-24','2027-03-10','2027-03-24','2027-04-07','2027-04-21','2027-05-05','2027-05-19','2027-06-02','2027-06-16','2027-06-30','2027-07-14','2027-07-28','2027-08-11','2027-08-25','2027-09-08','2027-09-22','2027-10-06','2027-10-20','2027-11-03','2027-11-17','2027-12-01','2027-12-15','2027-12-29'];
+const schedule=()=>[...new Set(state.hearings&&state.hearings.length?state.hearings:SCHEDULE_2027)].sort();
+const nextHearing=(from=today(),incl=true)=>schedule().find(d=>incl?d>=from:d>from)||'';
+const prevHearing=d=>[...schedule()].reverse().find(x=>x<d)||'';
+const shortD=s=>{const d=parseD(s);return d?`${DAYS[d.getUTCDay()].slice(0,3)}, ${MONTHS[d.getUTCMonth()].slice(0,3)} ${d.getUTCDate()}, ${d.getUTCFullYear()}`:''};
+const casesOn=d=>state.cases.filter(c=>c.hearingDate===d).length;
+/* a hearing-date picker: the Board's schedule (upcoming first), the current value if it is off-schedule, and "Other date…" */
+function hearingSelect(attr,val,{blankLabel='Not set yet',counts=false,past=false}={}){
+  const t=today(),sch=schedule(),up=sch.filter(d=>d>=t),old=sch.filter(d=>d<t);
+  const opt=d=>`<option value="${d}" ${d===val?'selected':''}>${shortD(d)}${counts?` · ${casesOn(d)} case${casesOn(d)===1?'':'s'}`:''}</option>`;
+  const off=val&&!sch.includes(val)?`<option value="${esc(val)}" selected>${esc(shortD(val)||val)} (not on the schedule)</option>`:'';
+  return `<select ${attr} data-cur="${esc(val||'')}"><option value="">${blankLabel}</option>${off}
+    ${up.length?`<optgroup label="Upcoming hearings">${up.map(opt).join('')}</optgroup>`:''}
+    ${(past||old.includes(val))&&old.length?`<optgroup label="Past hearings">${old.slice().reverse().map(opt).join('')}</optgroup>`:''}
+    <option value="__other">Other date…</option></select>`;
+}
+function askDate(){
+  const v=(prompt('Date (MM/DD/YYYY):')||'').trim();if(!v)return '';
+  let m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/.exec(v);
+  if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+  m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(m)return v;
+  const d=new Date(v);if(!isNaN(d))return d.toISOString().slice(0,10);
+  toast('That date was not understood.');return '';
+}
+function parseSchedule(text){
+  const out=[];String(text||'').split(/[\n;]+/).map(x=>x.trim()).filter(Boolean).forEach(l=>{
+    let m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(l);if(m){out.push(`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`);return}
+    m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(l);if(m){out.push(l);return}
+    m=/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s*(\d{4})?$/.exec(l);const mi=m?MONTHS.findIndex(x=>x.toLowerCase().startsWith(m[1].toLowerCase().slice(0,3))):-1;
+    if(m&&mi>=0){out.push(`${m[3]||parseSchedule.year}-${String(mi+1).padStart(2,'0')}-${m[2].padStart(2,'0')}`);return}
+    const y=/\b(20\d\d)\b/.exec(l);if(y)parseSchedule.year=y[1];
+  });
+  return [...new Set(out)].sort();
+}
+parseSchedule.year=String(new Date().getFullYear()+1);
+let state={floor:277,counter:{year:'26',highest:0},year:'26',chair:'Patrick Gallagher',wards:{...WARDS},hearings:null,hearing:{date:'',minutes:'',memo:today()},cases:[]};
+{const h=nextHearing()||nextWed();state.hearing.date=h;state.hearing.minutes=prevHearing(h)||addDays(h,-14)}
 let dbx=null,synced=false,syncNote='Loading…';
 const sameYear=c=>String(c.docket||'').endsWith('-'+state.year);
 const nextNum=()=>Math.max(+state.floor||1,(state.counter.year===state.year?+state.counter.highest||0:0)+1,...state.cases.filter(sameYear).map(c=>docketNum(c.docket)+1));
 const nextLabel=()=>fmtDocket(nextNum(),state.year);
-const chipUpdate=()=>{const c=$('#chip');if(c)c.textContent='Next docket '+nextLabel()+' · '+syncNote};
+const chipUpdate=()=>{const c=$('#chip');if(c)c.textContent='Next docket '+nextLabel()+' · '+syncNote;const h=$('#hBadge'),n=nextHearing();if(h)h.textContent=n?`Next hearing ${shortD(n).replace(/, \d{4}$/,'')} · ${casesOn(n)} case${casesOn(n)===1?'':'s'}`:'No upcoming hearing on the schedule'};
 function toast(m){const e=$('#toast');if(!e)return;e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.display='none'},5000)}
 const strip=c=>{const o=JSON.parse(JSON.stringify(c));delete o.county;delete o.cands;delete o.id;return o};
 const timers={},dirty=new Set();
 function later(key,fn){clearTimeout(timers[key]);timers[key]=setTimeout(async()=>{try{await fn()}catch(e){toast('Could not save: '+((e&&(e.message||e.code))||'storage error'))}finally{dirty.delete(key)}},700)}
 function queueCase(id){if(!dbx)return;dirty.add(id);later(id,()=>{const c=state.cases.find(x=>x.id===id);return c?dbx.doc('cases/'+id).set(strip(c)):null})}
-function queueConfig(){if(dbx)later('cfg',()=>dbx.doc('bbs/config').set({floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards}))}
+function queueConfig(){if(dbx)later('cfg',()=>dbx.doc('bbs/config').set({floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards,hearings:state.hearings||null}))}
 function queueHearing(){if(dbx)later('hear',()=>dbx.doc('bbs/hearing').set({...state.hearing}))}
 async function claimDocket(c){
   if(dbx.claim){const id=await dbx.claim(c,nextNum(),state.year);c.docket=id;c.id=id;if(!state.cases.find(x=>x.id===id))state.cases.push({...c});
@@ -274,7 +313,7 @@ async function initStorage(db){
   const err=e=>{syncNote='storage error ('+((e&&e.code)||'unknown')+')';chipUpdate()};
   dbx.collection('cases').onSnapshot(x=>{
     state.cases=x.docs.filter(d=>d.data()&&d.data().docket).map(d=>dirty.has(d.id)&&state.cases.find(y=>y.id===d.id)||({...d.data(),id:d.id}));refresh()},err);
-  dbx.doc('bbs/config').onSnapshot(x=>{if(x.exists){const d=x.data();state.floor=d.floor||state.floor;state.year=d.year||state.year;state.chair=d.chair||state.chair;state.wards={...WARDS,...(d.wards||{})}}refresh()},err);
+  dbx.doc('bbs/config').onSnapshot(x=>{if(x.exists){const d=x.data();state.floor=d.floor||state.floor;state.year=d.year||state.year;state.chair=d.chair||state.chair;state.wards={...WARDS,...(d.wards||{})};if(Array.isArray(d.hearings)&&d.hearings.length)state.hearings=d.hearings}refresh()},err);
   dbx.doc('bbs/hearing').onSnapshot(x=>{if(x.exists)state.hearing={...state.hearing,...x.data()};refresh()},err);
   dbx.doc('bbs/counter').onSnapshot(x=>{if(x.exists)state.counter={year:x.data().year,highest:+x.data().highest||0};refresh()},err);
 }
@@ -810,7 +849,8 @@ function viewIntake(){
    ${draft.extension?F('Previous docket number','prevDocket'):''}
    <label>${draft.extension?'Extended until (e.g. February 2027)':'Time requested'}</label>
    ${draft.extension?`<input data-f="request" value="${esc(draft.request)}">`:`<select id="preset">${presets.map(p=>`<option ${draft.request===p?'selected':''}>${p}</option>`).join('')}<option value="__c" ${presets.includes(draft.request)?'':'selected'}>Other…</option></select>${presets.includes(draft.request)?'':`<input data-f="request" value="${esc(draft.request)}" style="margin-top:6px">`}`}
-   ${F('Hearing date (optional now)','hearingDate','date')}</section></div>
+   <label>Hearing date (optional now)</label>${hearingSelect('data-f="hearingDate"',draft.hearingDate,{counts:true})}
+   <div class="muted">From the Board's hearing schedule, with the cases already set for each date.${draft.hearingDate?'':` Next hearing: <b>${esc(shortD(nextHearing()))}</b>.`}</div></section></div>
   <div class="bar"><div class="nx">${editingId?'Editing <b>'+esc(draft.docket||'')+'</b>':'Next docket: <b>'+nextLabel()+'</b> (assigned on save)'}</div>
    <button class="btn" id="clear">Clear</button><button class="btn pri" id="save">${editingId?'Save changes':'Save case & assign docket'}</button></div>`;
   renderNovs();
@@ -827,7 +867,7 @@ function caseRow(c,k){
   return `<tr data-g="${k}" data-q="${esc((c.docket+' '+c.address+' '+c.ownerName).toLowerCase())}">
    <td><b>${esc(c.docket)}</b><div class="muted" style="margin:0">${esc(c.section)}${c.extension?' · extension':''}</div></td><td>${esc(street(c.address))}</td><td>${esc(c.ownerName)}</td>
    <td>${(c.novs||[]).map(n=>esc(n.no||n.type)).join('<br>')}</td>
-   <td><input type="date" data-hd="${c.id}" value="${esc(c.hearingDate)}"></td>
+   <td>${hearingSelect(`data-hd="${c.id}"`,c.hearingDate,{counts:true})}</td>
    <td>${c.outcome&&c.outcome.decision?`<span class="tag ok">${({grant:'Granted',deny:'Denied',closed:'NOV closed'})[c.outcome.decision]}</span>`:'<span class="tag">Pending</span>'}</td>
    <td style="white-space:nowrap"><button class="btn sm" data-edit="${c.id}">Edit</button> <button class="btn sm" data-res="${c.id}">Resolution</button> <button class="btn sm dng" data-del="${c.id}">Delete</button></td></tr>`;
 }
@@ -853,8 +893,8 @@ function viewCases(){
 function viewAgenda(){
   const H=state.hearing;
   $('#app').innerHTML=`<div class="split"><div class="card noprint"><h2>Hearing</h2>
-   <label>Hearing date (Wednesday)</label><input type="date" data-h="date" value="${esc(H.date)}">
-   <label>Minutes to approve (previous hearing)</label><input type="date" data-h="minutes" value="${esc(H.minutes)}">
+   <label>Hearing date</label>${hearingSelect('data-h="date"',H.date,{blankLabel:"Choose a hearing",counts:true,past:true})}
+   <label>Minutes to approve (previous hearing)</label>${hearingSelect('data-h="minutes"',H.minutes,{blankLabel:"None",past:true})}
    <label>Memo date</label><input type="date" data-h="memo" value="${esc(H.memo)}">
    <p class="muted">Cases appear here when their hearing date matches. “Approval of Resolutions” lists cases already heard whose resolution is not yet adopted.</p>
    <div class="row" style="margin-top:12px"><button class="btn pri" id="dlag">Download Word</button><button class="btn" id="print">Print</button></div></div>
@@ -865,23 +905,28 @@ function viewResolution(){
   const cs=[...state.cases].sort((a,b)=>docketNum(b.docket)-docketNum(a.docket));
   if(!cs.length){$('#app').innerHTML='<div class="empty">Add a case first.</div>';return}
   if(!pick||!state.cases.find(c=>c.id===pick)) pick=cs[0].id;
-  const c=state.cases.find(x=>x.id===pick); c.outcome=c.outcome||{decision:'',held:c.hearingDate||'',attendees:'',permit:'',abate:'',adopt:''};
+  const c=state.cases.find(x=>x.id===pick); c.outcome=c.outcome||{decision:'',held:c.hearingDate||'',attendees:'',permit:'',abate:'',adopt:c.hearingDate?nextHearing(c.hearingDate,false):''};
   const o=c.outcome;
   $('#app').innerHTML=`<div class="split"><div class="card noprint"><h2>Outcome</h2>
    <label>Case</label><select id="pick">${cs.map(x=>`<option value="${x.id}" ${x.id===pick?'selected':''}>${esc(x.docket)} — ${esc(street(x.address))}</option>`).join('')}</select>
    <label>Decision</label><select data-o="decision"><option value="">—</option><option value="grant" ${o.decision==='grant'?'selected':''}>Grant time + remand</option><option value="deny" ${o.decision==='deny'?'selected':''}>Deny + remand</option><option value="variance" ${o.decision==='variance'?'selected':''}>Grant a variance + remand</option><option value="closed" ${o.decision==='closed'?'selected':''}>Find NOV closed + remand (wording not confirmed)</option></select>
    ${o.decision==='variance'?`<label>Variance for relief from…</label><textarea data-o="variance" placeholder="the requirements relating to the protective opening limits of table 705.8 where it applies to …">${esc(o.variance||'')}</textarea>`:''}
-   <label>Hearing held on</label><input type="date" data-o="held" value="${esc(o.held)}">
+   <label>Hearing held on</label>${hearingSelect('data-o="held"',o.held,{past:true})}
    <label>Who appeared (as it should read)</label><input data-o="attendees" value="${esc(o.attendees)}" placeholder="Matthew and Mark DeCaprio">
    <div class="two"><div><label>Pull permits by <span style="font-weight:400">(optional)</span></label><input type="date" data-o="permit" value="${esc(o.permit)}"></div><div><label>Complete abatement by</label><input type="date" data-o="abate" value="${esc(o.abate)}"></div></div>
-   <label>Resolution adopted on (next hearing)</label><input type="date" data-o="adopt" value="${esc(o.adopt)}">
+   <label>Resolution adopted on (next hearing)</label>${hearingSelect('data-o="adopt"',o.adopt,{past:true})}
    <p class="muted">Grant, deny and variance wording follow the Board’s 2026 resolutions. “NOV closed” has no sample yet. Highlighted [brackets] are still missing. The chairman’s signature prints only if it has been added in Settings on this computer.</p>
    <div class="row" style="margin-top:12px"><button class="btn pri" id="dlres">Download Word</button><button class="btn" id="print">Print</button></div></div>
    <div style="overflow:auto"><div class="paper lt" id="prev">${resolutionHTML(c)}</div></div></div>`;
 }
 
 function viewSettings(){
-  $('#app').innerHTML=`<div class="grid"><section class="card"><h2>Docket counter</h2>
+  const sch=schedule(),t=today(),up=sch.filter(d=>d>=t);
+  const schedCard=`<section class="card"><h2>Hearing schedule</h2>
+   <p class="muted" style="margin-top:0">${state.hearings&&state.hearings.length?'':'Using the Board’s <b>2027 Tentative Hearing Dates</b>. '}${sch.length} dates, ${up.length} still to come${up.length?`; next is <b>${esc(shortD(up[0]))}</b>`:''}. Every hearing-date box on the Desk picks from this list; “Other date…” is still available for a special meeting.</p>
+   <label>One date per line (e.g. “January 13, 2027” or 01/13/2027)</label><textarea id="schedText" rows="9">${esc(sch.map(d=>longD(d)).join('\n'))}</textarea>
+   <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn pri" id="schedSave">Save schedule</button><button class="btn" id="sched2027">Reset to the 2027 tentative dates</button></div></section>`;
+  $('#app').innerHTML=`<div class="grid">${schedCard}<section class="card"><h2>Docket counter</h2>
    <div class="two"><div><label>Start numbering at</label><input type="number" data-s="floor" value="${state.floor}"></div><div><label>Year (YY)</label><input data-s="year" value="${esc(state.year)}"></div></div>
    <p class="muted">Next docket will be <b>${nextLabel()}</b>. The counter never goes below this number and never reuses a number already saved here. Seeded at 277 because the November 18 memo ends at A-276-26: confirm the real last number.</p>
    <label>Chairman (prints on resolutions)</label><input data-s="chair" value="${esc(state.chair)}">
@@ -893,11 +938,12 @@ function viewSettings(){
    <section class="card"><h2>Backup</h2>
    <p class="muted" style="margin-top:0">Everything on this Desk is saved in this browser. Export a backup to keep a copy or to move the cases to another computer; importing replaces what is here.</p>
    <div class="row" style="margin-top:10px"><button class="btn" id="export">Export backup</button><button class="btn" id="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></section>
-   <section class="card"><h2>Council members by ward</h2>${Object.keys(WARDS).map(w=>`<div class="row" style="margin-top:6px"><span style="flex:0 0 52px">Ward ${w}</span><input data-w="${w}" value="${esc(state.wards[w])}" placeholder="${w==='15'?'name needed':''}"></div>`).join('')}</section></div>`;
+   <section class="card"><h2>Council members by ward</h2>${Object.keys(WARDS).map(w=>`<div class="row" style="margin-top:6px"><span style="flex:0 0 64px;white-space:nowrap">Ward ${w}</span><input data-w="${w}" value="${esc(state.wards[w])}" placeholder="${w==='15'?'name needed':''}"></div>`).join('')}</section></div>`;
 }
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
+  if(e.target.closest('#hBadge')){const n=nextHearing();if(n){state.hearing.date=n;state.hearing.minutes=prevHearing(n)||state.hearing.minutes;queueHearing()}tab='agenda';render();return}
   if(dashClick(e))return;
   const gh=e.target.closest('tr.grp');
   if(gh&&!e.target.closest('button')){collapsed[gh.dataset.gh]=!collapsed[gh.dataset.gh];viewCases();return}
@@ -956,12 +1002,14 @@ document.addEventListener('click',async e=>{
   if(t.id==='dlres'){downloadResolution(state.cases.find(x=>x.id===pick));return}
   if(t.id==='sigpick'){$('#sigFile').click();return}
   if(t.id==='sigclear'){localStorage.removeItem(SIG_KEY);toast('Signature removed from this computer.');viewSettings();return}
+  if(t.id==='schedSave'){const list=parseSchedule($('#schedText').value);if(!list.length){toast('No dates were found in that list.');return}state.hearings=list;queueConfig();toast(`Hearing schedule saved: ${list.length} dates.`);viewSettings();return}
+  if(t.id==='sched2027'){$('#schedText').value=SCHEDULE_2027.map(d=>longD(d)).join('\n');return}
   if(t.id==='demo'){
     if(!dbx){toast('Browser storage is not available.');return}
     try{for(const c of demoCases(state.hearing.date)){if(!state.cases.find(x=>x.id===c.id)){await dbx.doc('cases/'+c.id).set(strip(c));if(!state.cases.find(x=>x.id===c.id))state.cases.push({...c})}}toast('Demo cases loaded.');render()}catch(e){toast('Could not load demo cases: '+((e&&(e.message||e.code))||e))}
     return}
   if(t.id==='export'){
-    const data={'bbs/config':{floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards},'bbs/hearing':{...state.hearing},'bbs/counter':{...state.counter}};
+    const data={'bbs/config':{floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards,hearings:state.hearings||null},'bbs/hearing':{...state.hearing},'bbs/counter':{...state.counter}};
     state.cases.forEach(c=>{data['cases/'+c.id]=strip(c)});
     saveBlob(`BBS Desk backup ${today()}.json`,new Blob([JSON.stringify({app:'bbs-desk',version:1,exported:new Date().toISOString(),data},null,2)],{type:'application/json'}));return}
   if(t.id==='import'){$('#importFile').click();return}
@@ -993,6 +1041,13 @@ document.addEventListener('change',async e=>{
 });
 function onEdit(e){
   const el=e.target;
+  if(el.tagName==='SELECT'&&el.value==='__other'){
+    const v=askDate();
+    if(!v){el.value=el.dataset.cur||'';return}
+    if(![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=shortD(v)+' (not on the schedule)';el.options[0].after(o)}
+    el.value=v;
+  }
+  if(el.tagName==='SELECT')el.dataset.cur=el.value;
   if(el.id==='qSearch'){qf.search=el.value;dashMain();return}
   if(el.id==='qWard'){qf.ward=el.value;viewDashboard();return}
   if(el.dataset.f!==undefined){
@@ -1002,9 +1057,10 @@ function onEdit(e){
   if(el.dataset.n){const [i,k]=el.dataset.n.split('.');draft.novs[+i][k]=el.value;if(k==='date')renderNovs();return}
   if(el.id==='preset'){draft.request=el.value==='__c'?'':el.value;viewIntake();return}
   if(el.dataset.hd){const c=state.cases.find(x=>x.id===el.dataset.hd);c.hearingDate=el.value;queueCase(c.id);if(e.type==='change')viewCases();return}
-  if(el.dataset.h){state.hearing[el.dataset.h]=el.value;queueHearing();$('#prev').innerHTML=agendaHTML();return}
+  if(el.dataset.h){state.hearing[el.dataset.h]=el.value;if(el.dataset.h==='date'&&el.value){state.hearing.minutes=prevHearing(el.value)||state.hearing.minutes;queueHearing();viewAgenda();return}queueHearing();$('#prev').innerHTML=agendaHTML();return}
   if(el.id==='pick'){pick=el.value;viewResolution();return}
-  if(el.dataset.o){const c=state.cases.find(x=>x.id===pick);c.outcome[el.dataset.o]=el.value;queueCase(c.id);if(el.dataset.o==='decision')viewResolution();else $('#prev').innerHTML=resolutionHTML(c);return}
+  if(el.dataset.o){const c=state.cases.find(x=>x.id===pick);c.outcome[el.dataset.o]=el.value;
+    if(el.dataset.o==='held'&&el.value&&!c.outcome.adopt){c.outcome.adopt=nextHearing(el.value,false);queueCase(c.id);viewResolution();return}queueCase(c.id);if(el.dataset.o==='decision')viewResolution();else $('#prev').innerHTML=resolutionHTML(c);return}
   if(el.dataset.s){state[el.dataset.s]=el.dataset.s==='floor'?(+el.value||1):el.value;queueConfig();chipUpdate();return}
   if(el.dataset.w){state.wards[el.dataset.w]=el.value;queueConfig();return}
   if(el.id==='flt'){fltText=el.value;applyFilter()}

@@ -10,7 +10,11 @@ It uses the same sign-in as the permit trackers (Firebase project `permit-staff-
 | Cases | Cases grouped by hearing date. |
 | Agenda | Hearing agenda + memo to the CBO, Word download. |
 | Resolutions | Resolution letter in the Board's format (City letterhead, footer, wording from the 2026 resolutions), Word download. |
-| Settings | Docket counter, chairman, council members by ward, chairman's signature (this browser only), backup export / import. |
+| Settings | Hearing schedule (seeded with the Board's 2027 tentative dates), docket counter, chairman, council members by ward, chairman's signature (this browser only), backup export / import. |
+
+Every hearing-date box (Intake, Cases, Agenda, Resolutions) picks from the hearing schedule and shows how many cases are
+already set for each date; "Other date…" allows a special meeting. Choosing an agenda date fills in the previous hearing
+for the minutes, and a resolution's adoption date defaults to the hearing after the one it was heard at.
 
 Accela uses one status for BBS and BOZA appeals, so zoning appeals can appear in the queue.
 
