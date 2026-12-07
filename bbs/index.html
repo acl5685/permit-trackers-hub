@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BBS Desk — Resolution Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef2f7;
+    --surface: #ffffff;
+    --border: rgba(174,192,222,0.45);
+    --shadow-out: 6px 6px 16px rgba(174,192,222,0.55), -6px -6px 16px rgba(255,255,255,0.85);
+    --shadow-sm: 3px 3px 8px rgba(174,192,222,0.45), -3px -3px 8px rgba(255,255,255,0.8);
+    --text: #2d3a4a;
+    --soft: #6b7a8d;
+    --muted: #a0aec0;
+    --accent: #c2570c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* ---------- top bar ---------- */
+  header.top {
+    display: flex; align-items: center; gap: 14px; padding: 16px 24px;
+    background: var(--surface); box-shadow: var(--shadow-sm); position: sticky; top: 0; z-index: 5;
+  }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--accent); display: grid; place-items: center; font-size: 1.2rem; }
+  .brand { display: flex; flex-direction: column; }
+  .brand .eyebrow { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; color: var(--muted); }
+  .brand h1 { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1.15rem; letter-spacing: -0.3px; }
+  .tabs { display: flex; gap: 6px; margin-left: 18px; }
+  .tab { padding: 7px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; color: var(--soft); background: transparent; border: none; }
+  .tab.on { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+  .tab[disabled] { opacity: 0.5; cursor: default; }
+  .top .spacer { flex: 1; }
+  .top a.back { font-size: 0.78rem; color: var(--soft); text-decoration: none; font-weight: 600; }
+  .top a.back:hover { color: var(--accent); }
+
+  /* ---------- layout ---------- */
+  main { display: grid; grid-template-columns: 240px minmax(380px, 520px) 1fr; gap: 20px; padding: 20px 24px 40px; align-items: start; }
+  @media (max-width: 1250px) { main { grid-template-columns: minmax(360px, 480px) 1fr; } aside.drafts { grid-column: 1 / -1; } }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow-out); padding: 18px; }
+  .panel h2 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.95rem; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* drafts */
+  aside.drafts { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; }
+  .draft-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .draft-list li { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font-size: 0.8rem; position: relative; }
+  .draft-list li:hover { border-color: var(--accent); }
+  .draft-list li.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .draft-list .d-title { font-weight: 700; padding-right: 18px; }
+  .draft-list .d-sub { color: var(--soft); font-size: 0.72rem; margin-top: 2px; }
+  .draft-list .d-del { position: absolute; top: 6px; right: 6px; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 0.9rem; }
+  .draft-list .d-del:hover { color: #b91c1c; }
+  .empty { font-size: 0.78rem; color: var(--muted); }
+
+  /* form */
+  form fieldset { border: none; border-top: 1px solid var(--border); padding: 14px 0 4px; margin-top: 6px; }
+  form fieldset:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  legend { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); padding-bottom: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .row.one { grid-template-columns: 1fr; }
+  .row.three { grid-template-columns: 1fr 1fr 1fr; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; font-weight: 700; color: var(--soft); }
+  input[type=text], input[type=date], select, textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 0.85rem; background: #fbfcfe;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background: #fff; }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+  .hint { font-size: 0.68rem; color: var(--muted); font-weight: 500; }
+  .checks { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; font-size: 0.8rem; line-height: 1.35; cursor: pointer; }
+  .checks input { margin-top: 3px; accent-color: var(--accent); }
+
+  .code-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .code-row { display: grid; grid-template-columns: 92px 110px 1fr 28px; gap: 6px; align-items: start; }
+  .code-row textarea { min-height: 38px; }
+  .icon-btn { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding-top: 7px; }
+  .icon-btn:hover { color: #b91c1c; }
+
+  .votes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .vote-row { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; font-size: 0.82rem; }
+  .vote-tally { font-size: 0.78rem; font-weight: 700; color: var(--soft); margin-bottom: 10px; }
+
+  .btn { border: none; border-radius: 10px; padding: 8px 14px; font-size: 0.8rem; font-weight: 800; cursor: pointer; background: var(--bg); box-shadow: var(--shadow-sm); color: var(--text); }
+  .btn:hover { color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+  .btn.primary:hover { filter: brightness(1.08); color: #fff; }
+  .btn.small { padding: 5px 10px; font-size: 0.72rem; }
+
+  /* preview */
+  section.preview { position: sticky; top: 90px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .toolbar .status { font-size: 0.72rem; color: var(--muted); margin-left: auto; }
+  .paper-wrap { max-height: calc(100vh - 190px); overflow: auto; border-radius: 12px; background: #e3e8ef; padding: 18px; }
+  .paper {
+    background: #fff; max-width: 8.5in; margin: 0 auto; padding: 0.9in 0.95in; min-height: 11in;
+    box-shadow: 0 2px 14px rgba(45,58,74,0.18);
+    font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #111;
+  }
+  .paper .hd { text-align: center; margin-bottom: 18pt; }
+  .paper .hd .b1 { font-weight: bold; font-size: 13pt; text-transform: uppercase; letter-spacing: 0.5px; }
+  .paper .hd .b2 { font-size: 11pt; }
+  .paper .hd .b3 { font-weight: bold; font-size: 14pt; margin-top: 12pt; letter-spacing: 2px; }
+  .paper .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6pt; }
+  .paper .re { text-align: center; font-style: italic; margin-bottom: 16pt; }
+  .paper p { margin: 0 0 10pt; text-align: justify; }
+  .paper ol { margin: 0 0 10pt 0.5in; }
+  .paper ol li { margin-bottom: 4pt; text-align: justify; }
+  .paper .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 36pt; margin-top: 36pt; }
+  .paper .sig .line { border-top: 1px solid #111; padding-top: 3pt; font-size: 11pt; }
+  .paper .blank { background: #fff4c2; padding: 0 2px; }
+  .paper .vote p { margin-bottom: 2pt; }
+
+  /* modal */
+  dialog { border: none; border-radius: 18px; padding: 22px; width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(45,58,74,0.3); }
+  dialog::backdrop { background: rgba(45,58,74,0.35); }
+  dialog h3 { font-family: 'Nunito', sans-serif; font-weight: 900; margin-bottom: 4px; }
+  dialog .sub { font-size: 0.8rem; color: var(--soft); margin-bottom: 14px; }
+  dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 0.82rem; font-weight: 600; transition: transform 0.25s; z-index: 50; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media print {
+    @page { size: letter; margin: 0; }
+    body { background: #fff; }
+    header.top, aside.drafts, form.panel, .toolbar, .toast, section.preview > h2 { display: none !important; }
+    main { display: block; padding: 0; }
+    section.preview { position: static; box-shadow: none; padding: 0; background: none; }
+    .paper-wrap { max-height: none; overflow: visible; background: none; padding: 0; }
+    .paper { box-shadow: none; min-height: 0; max-width: none; }
+    .paper .blank { background: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">📐</div>
+  <div class="brand">
+    <div class="eyebrow">Board of Building Standards</div>
+    <h1>BBS Desk</h1>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" type="button">📜 Resolutions</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn small" type="button" id="btnSettings">⚙️ Board settings</button>
+  <a class="back" href="../">← All desks</a>
+</header>
+
+<main>
+  <!-- ===== Saved drafts ===== -->
+  <aside class="panel drafts">
+    <h2>Saved resolutions <button class="btn small primary" type="button" id="btnNew">+ New</button></h2>
+    <ul class="draft-list" id="draftList"></ul>
+    <p class="empty" id="draftEmpty">Nothing saved yet. Fill in the form and press <b>Save</b>.</p>
+    <p class="hint" style="margin-top:14px">Saved in this browser only. Nothing is sent anywhere.</p>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn small" type="button" id="btnExport">⬇ Export all</button>
+      <label class="btn small" style="cursor:pointer">⬆ Import<input type="file" id="importFile" accept="application/json" hidden></label>
+    </div>
+  </aside>
+
+  <!-- ===== Form ===== -->
+  <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+    <h2>Resolution details</h2>
+
+    <fieldset>
+      <legend>Case</legend>
+      <div class="row">
+        <label class="f">Docket no.<input type="text" name="docket" placeholder="A-000-26"></label>
+        <label class="f">Hearing date<input type="date" name="hearingDate"></label>
+      </div>
+      <div class="row">
+        <label class="f">Appellant<input type="text" name="appellant" placeholder="Name of person or company"></label>
+        <label class="f">Owner (if different)<input type="text" name="owner" placeholder="Leave blank if same"></label>
+      </div>
+      <div class="row">
+        <label class="f">Property address<input type="text" name="address" placeholder="1234 Euclid Ave."></label>
+        <label class="f">Parcel no. <span class="hint">(optional)</span><input type="text" name="parcel" placeholder="000-00-000"></label>
+      </div>
+      <div class="row">
+        <label class="f">Date appeal filed<input type="date" name="filedDate"></label>
+        <label class="f">Representative <span class="hint">(optional)</span><input type="text" name="rep" placeholder="Attorney / architect"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>What is being appealed</legend>
+      <div class="row one">
+        <label class="f">Type of appeal
+          <select name="appealType">
+            <option value="variance">Variance from code requirements</option>
+            <option value="nov">Appeal of a Notice of Violation</option>
+            <option value="order">Appeal of an adjudication / condemnation order</option>
+            <option value="extension">Request for an extension of time</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" id="noticeRow">
+        <label class="f">Notice / order no.<input type="text" name="noticeNo"></label>
+        <label class="f">Date issued<input type="date" name="noticeDate"></label>
+      </div>
+      <div class="row one">
+        <label class="f">Issued by<input type="text" name="issuedBy" placeholder="Department of Building and Housing"></label>
+      </div>
+      <div class="row one">
+        <label class="f">The request, in brief
+          <textarea name="request" placeholder="e.g. to permit an existing open stair to remain in lieu of the required enclosed exit stair serving the second floor"></textarea>
+          <span class="hint">Write it to follow "the Appellant requests…". It is used word for word.</span>
+        </label>
+      </div>
+      <label class="f" style="margin-bottom:6px">Code sections</label>
+      <div class="code-rows" id="codeRows"></div>
+      <button class="btn small" type="button" id="btnAddCode">+ Add section</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hearing</legend>
+      <div class="row one">
+        <label class="f">Appeared for the appellant<input type="text" name="appearedFor" placeholder="e.g. Jane Doe, owner, and John Roe, R.A."></label>
+      </div>
+      <div class="row one">
+        <label class="f">Appeared for the City<input type="text" name="appearedCity" placeholder="e.g. Chief Building Official"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Findings</legend>
+      <div class="checks" id="findingChecks"></div>
+      <label class="f">Other findings <span class="hint">(one per line)</span><textarea name="customFindings"></textarea></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Decision</legend>
+      <div class="row">
+        <label class="f">Decision
+          <select name="decision">
+            <option value="granted">Granted</option>
+            <option value="granted_cond">Granted, with conditions</option>
+            <option value="granted_part">Granted in part, denied in part</option>
+            <option value="denied">Denied</option>
+            <option value="tabled">Tabled / continued</option>
+            <option value="dismissed">Dismissed</option>
+            <option value="withdrawn">Withdrawn</option>
+          </select>
+        </label>
+        <label class="f" id="untilWrap">Date<input type="date" name="untilDate"></label>
+      </div>
+      <div class="row one" id="partWrap">
+        <label class="f">Part granted / part denied<textarea name="partText" placeholder="Granted as to OBC 1011.1; denied as to OBC 1020.2."></textarea></label>
+      </div>
+      <div class="row one" id="condWrap">
+        <label class="f">Conditions <span class="hint">(one per line)</span><textarea name="conditions" placeholder="Install automatic sprinkler protection throughout the second floor.&#10;Submit revised drawings to the Department within 30 days."></textarea></label>
+      </div>
+      <div class="row one">
+        <label class="f">Further resolved <span class="hint">(optional, one paragraph per line)</span><textarea name="further" placeholder="The Board retains jurisdiction over this matter."></textarea></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Motion &amp; vote</legend>
+      <div class="row">
+        <label class="f">Moved by<select name="movedBy"></select></label>
+        <label class="f">Seconded by<select name="secondedBy"></select></label>
+      </div>
+      <div class="votes" id="votes"></div>
+      <div class="vote-tally" id="tally"></div>
+    </fieldset>
+  </form>
+
+  <!-- ===== Preview ===== -->
+  <section class="panel preview">
+    <h2>Preview</h2>
+    <div class="toolbar">
+      <button class="btn primary" type="button" id="btnSave">💾 Save</button>
+      <button class="btn" type="button" id="btnPrint">🖨 Print / PDF</button>
+      <button class="btn" type="button" id="btnWord">📄 Word</button>
+      <button class="btn" type="button" id="btnCopy">📋 Copy text</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="paper-wrap"><div class="paper" id="paper"></div></div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <h3>Board settings</h3>
+  <p class="sub">Used on every resolution. Saved in this browser.</p>
+  <div class="row one"><label class="f">Board name<input type="text" id="sBoard"></label></div>
+  <div class="row one"><label class="f">Second heading line<input type="text" id="sCity"></label></div>
+  <div class="row">
+    <label class="f">Chair<input type="text" id="sChair"></label>
+    <label class="f">Secretary<input type="text" id="sSecretary"></label>
+  </div>
+  <div class="row one"><label class="f">Board members <span class="hint">(one per line, the chair included)</span><textarea id="sMembers" rows="6"></textarea></label></div>
+  <div class="actions">
+    <button class="btn" type="button" id="sCancel">Cancel</button>
+    <button class="btn primary" type="button" id="sSave">Save settings</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ------------------------------------------------------------------
+// BBS Desk · Resolution Generator
+// Everything runs in the browser; drafts and settings live in localStorage.
+// ------------------------------------------------------------------
+const LS_DRAFTS = 'bbs.resolutions.v1';
+const LS_SETTINGS = 'bbs.settings.v1';
+
+const CODES = ['OBC', 'RCO', 'OMC', 'OPC', 'OFC', 'C.O.', 'Other'];
+const CODE_NAMES = {
+  'OBC': 'Ohio Building Code', 'RCO': 'Residential Code of Ohio', 'OMC': 'Ohio Mechanical Code',
+  'OPC': 'Ohio Plumbing Code', 'OFC': 'Ohio Fire Code', 'C.O.': 'Codified Ordinances of the City of Cleveland', 'Other': '',
+};
+
+// Standard findings. Wording is a starting point: edit here to match the Board's own language.
+const FINDINGS = [
+  { id: 'hardship', text: 'strict application of the cited provisions would cause practical difficulty or unnecessary hardship to the Appellant' },
+  { id: 'equivalent', text: 'the alternative proposed by the Appellant provides a degree of safety equivalent to that required by the cited provisions' },
+  { id: 'intent', text: 'granting the relief requested is consistent with the spirit and intent of the code' },
+  { id: 'nodetriment', text: 'granting the relief requested will not be detrimental to the public health, safety or welfare' },
+  { id: 'unique', text: 'the conditions giving rise to the appeal are peculiar to the property and were not created by the Appellant' },
+  { id: 'notmet', text: 'the Appellant has not demonstrated that the proposed alternative provides a degree of safety equivalent to that required by the code' },
+  { id: 'violation', text: 'the violations cited in the notice exist on the property and the notice was properly issued' },
+  { id: 'progress', text: 'the Appellant has made good-faith progress toward compliance and requires additional time to complete the work' },
+];
+
+const DEFAULT_SETTINGS = {
+  board: 'Board of Building Standards and Building Appeals',
+  city: 'City of Cleveland, Ohio',
+  chair: '', secretary: '', members: [],
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const form = $('#form');
+
+let settings = loadJSON(LS_SETTINGS, DEFAULT_SETTINGS);
+let drafts = loadJSON(LS_DRAFTS, []);
+let currentId = null;
+let dirty = false;
+
+function loadJSON(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v ?? structuredClone(fallback); }
+  catch { return structuredClone(fallback); }
+}
+function saveJSON(key, v) { localStorage.setItem(key, JSON.stringify(v)); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function lines(s) { return String(s || '').split('\n').map(x => x.trim()).filter(Boolean); }
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+// ---------- form <-> data ----------
+function blankData() {
+  return {
+    docket: '', hearingDate: '', appellant: '', owner: '', address: '', parcel: '', filedDate: '', rep: '',
+    appealType: 'variance', noticeNo: '', noticeDate: '', issuedBy: 'Department of Building and Housing', request: '',
+    codes: [{ code: 'OBC', section: '', text: '' }],
+    appearedFor: '', appearedCity: '', findings: [], customFindings: '',
+    decision: 'granted', untilDate: '', partText: '', conditions: '', further: '',
+    movedBy: '', secondedBy: '', votes: {},
+  };
+}
+
+function readForm() {
+  const d = blankData();
+  for (const el of form.elements) {
+    if (el.name && el.name in d && typeof d[el.name] === 'string') d[el.name] = el.value;
+  }
+  d.codes = $$('.code-row', $('#codeRows')).map(r => ({
+    code: $('select', r).value, section: $('input', r).value, text: $('textarea', r).value,
+  }));
+  d.findings = $$('#findingChecks input:checked').map(i => i.value);
+  d.votes = {};
+  $$('#votes select').forEach(s => { d.votes[s.dataset.member] = s.value; });
+  return d;
+}
+
+function writeForm(d) {
+  for (const el of form.elements) {
+    if (el.name && el.name in d && typeof d[el.name] === 'string') el.value = d[el.name];
+  }
+  $('#codeRows').innerHTML = '';
+  (d.codes.length ? d.codes : [{ code: 'OBC', section: '', text: '' }]).forEach(addCodeRow);
+  $$('#findingChecks input').forEach(i => { i.checked = d.findings.includes(i.value); });
+  renderVotes(d);
+  syncVisibility();
+  render();
+}
+
+// ---------- dynamic pieces ----------
+function addCodeRow(c = { code: 'OBC', section: '', text: '' }) {
+  const row = document.createElement('div');
+  row.className = 'code-row';
+  row.innerHTML = `
+    <select>${CODES.map(k => `<option ${k === c.code ? 'selected' : ''}>${k}</option>`).join('')}</select>
+    <input type="text" placeholder="Section" value="${esc(c.section)}">
+    <textarea placeholder="What it requires (optional)">${esc(c.text)}</textarea>
+    <button type="button" class="icon-btn" title="Remove">✕</button>`;
+  $('button', row).onclick = () => { row.remove(); changed(); };
+  $('#codeRows').appendChild(row);
+}
+
+function renderFindingChecks() {
+  $('#findingChecks').innerHTML = FINDINGS.map(f =>
+    `<label><input type="checkbox" value="${f.id}"><span>${esc(f.text[0].toUpperCase() + f.text.slice(1))}.</span></label>`).join('');
+}
+
+function renderVotes(d) {
+  const members = settings.members;
+  const opts = ['<option value=""></option>', ...members.map(m => `<option>${esc(m)}</option>`)].join('');
+  form.movedBy.innerHTML = opts; form.secondedBy.innerHTML = opts;
+  form.movedBy.value = members.includes(d.movedBy) ? d.movedBy : '';
+  form.secondedBy.value = members.includes(d.secondedBy) ? d.secondedBy : '';
+  if (!members.length) {
+    $('#votes').innerHTML = `<p class="empty">Add the board members in <a href="#" id="openSettingsLink">Board settings</a> to record the vote.</p>`;
+    $('#openSettingsLink').onclick = e => { e.preventDefault(); openSettings(); };
+    return;
+  }
+  $('#votes').innerHTML = members.map(m => `
+    <div class="vote-row"><span>${esc(m)}</span>
+      <select data-member="${esc(m)}">
+        ${['Yea', 'Nay', 'Abstain', 'Recused', 'Absent'].map(v => `<option ${(d.votes[m] || 'Yea') === v ? 'selected' : ''}>${v}</option>`).join('')}
+      </select></div>`).join('');
+}
+
+function syncVisibility() {
+  const t = form.appealType.value, dec = form.decision.value;
+  $('#noticeRow').style.display = (t === 'nov' || t === 'order' || t === 'extension') ? '' : 'none';
+  form.issuedBy.closest('.row').style.display = (t === 'nov' || t === 'order' || t === 'extension') ? '' : 'none';
+  $('#condWrap').style.display = (dec === 'granted_cond' || dec === 'granted_part') ? '' : 'none';
+  $('#partWrap').style.display = dec === 'granted_part' ? '' : 'none';
+  const showUntil = dec === 'tabled' || (t === 'extension' && dec.startsWith('granted'));
+  $('#untilWrap').style.visibility = showUntil ? 'visible' : 'hidden';
+  $('#untilWrap').firstChild.textContent = dec === 'tabled' ? 'Continued to' : 'Extended until';
+}
+
+// ---------- the resolution text ----------
+// Builds a list of blocks; render() turns them into HTML, toPlain() into text.
+function blank(s, label) { return s && String(s).trim() ? { v: String(s).trim() } : { blank: label }; }
+
+function buildResolution(d) {
+  const B = [];
+  const T = (...parts) => parts; // a paragraph is an array of strings and {v}/{blank} pieces
+  const appellant = blank(d.appellant, 'Appellant');
+  const address = blank(d.address, 'property address');
+
+  // Opening WHEREAS: who and where
+  const p1 = T('WHEREAS, ', appellant, ' (the "Appellant")');
+  if (d.owner.trim()) p1.push(', on behalf of ', { v: d.owner.trim() }, ', owner');
+  if (d.rep.trim()) p1.push(', represented by ', { v: d.rep.trim() });
+  p1.push(', filed an appeal with this Board');
+  if (d.filedDate) p1.push(' on ', { v: fmtDate(d.filedDate) });
+  p1.push(' concerning the property located at ', address);
+  if (d.parcel.trim()) p1.push(' (Permanent Parcel No. ', { v: d.parcel.trim() }, ')');
+  p1.push('; and');
+  B.push({ p: p1 });
+
+  // What was appealed
+  const notice = d.noticeNo.trim() ? T(' No. ', { v: d.noticeNo.trim() }) : [];
+  const issued = [];
+  if (d.issuedBy.trim()) issued.push(' issued by the ', { v: d.issuedBy.trim() });
+  if (d.noticeDate) issued.push(' on ', { v: fmtDate(d.noticeDate) });
+  const req = d.request.trim() ? [{ v: d.request.trim().replace(/[.;]\s*$/, '') }] : [{ blank: 'describe the request' }];
+  let p2;
+  switch (d.appealType) {
+    case 'variance': p2 = T('WHEREAS, the Appellant requests a variance ', ...req, '; and'); break;
+    case 'nov': p2 = T('WHEREAS, the Appellant appeals the Notice of Violation', ...notice, ...issued, ', and requests ', ...req, '; and'); break;
+    case 'order': p2 = T('WHEREAS, the Appellant appeals the order', ...notice, ...issued, ', and requests ', ...req, '; and'); break;
+    case 'extension': p2 = T('WHEREAS, the Appellant requests an extension of time to comply with the notice', ...notice, ...issued, ', ', ...req, '; and'); break;
+    default: p2 = T('WHEREAS, the Appellant requests ', ...req, '; and');
+  }
+  B.push({ p: p2 });
+
+  // Code sections
+  const codes = d.codes.filter(c => c.section.trim() || c.text.trim());
+  if (codes.length) {
+    B.push({ p: T(`WHEREAS, the appeal concerns the following provision${codes.length > 1 ? 's' : ''}:`) });
+    B.push({ ol: codes.map(c => {
+      const name = CODE_NAMES[c.code] || '';
+      const item = T(name ? `${name}, ` : '', 'Section ', blank(c.section, 'section'));
+      if (c.text.trim()) item.push(', which requires ', { v: c.text.trim().replace(/[.;]\s*$/, '') });
+      item.push(';');
+      return item;
+    }) });
+  }
+
+  // Hearing
+  const p3 = T('WHEREAS, this Board held a public hearing on this appeal');
+  if (d.hearingDate) p3.push(' on ', { v: fmtDate(d.hearingDate) });
+  const app = [];
+  if (d.appearedFor.trim()) app.push(T({ v: d.appearedFor.trim() }, ' appeared on behalf of the Appellant'));
+  if (d.appearedCity.trim()) app.push(T({ v: d.appearedCity.trim() }, ' appeared on behalf of the City'));
+  if (app.length) { p3.push(', at which '); app.forEach((a, i) => { if (i) p3.push(', and '); p3.push(...a); }); }
+  p3.push(', and the Board heard testimony and reviewed the record; and');
+  B.push({ p: p3 });
+
+  // Findings
+  const findings = [...FINDINGS.filter(f => d.findings.includes(f.id)).map(f => f.text), ...lines(d.customFindings).map(s => s.replace(/[.;]\s*$/, ''))];
+  if (findings.length) {
+    B.push({ p: T('WHEREAS, after due consideration, this Board finds that:') });
+    B.push({ ol: findings.map((f, i) => T({ v: f }, i === findings.length - 1 ? '.' : ';')) });
+  }
+
+  // Decision
+  const board = settings.board || DEFAULT_SETTINGS.board;
+  const res = T('NOW, THEREFORE, BE IT RESOLVED by the ', board, ' that ');
+  const until = blank(fmtDate(d.untilDate), 'date');
+  const conds = lines(d.conditions).map(s => s.replace(/[.;]\s*$/, ''));
+  const subject = d.appealType === 'extension' ? 'the request for an extension of time' : d.appealType === 'variance' ? 'the variance requested' : 'the appeal';
+  switch (d.decision) {
+    case 'granted':
+      res.push(subject, ' is hereby GRANTED');
+      if (d.appealType === 'extension') res.push(', and the time for compliance is extended until ', until);
+      res.push('.');
+      break;
+    case 'granted_cond':
+      res.push(subject, ' is hereby GRANTED');
+      if (d.appealType === 'extension') res.push(', and the time for compliance is extended until ', until);
+      res.push(conds.length ? ', subject to the following conditions:' : ', subject to conditions.');
+      break;
+    case 'granted_part':
+      res.push(subject, ' is hereby GRANTED IN PART and DENIED IN PART, as follows: ', blank(d.partText.trim().replace(/[.;]\s*$/, ''), 'state what is granted and what is denied'), '.');
+      if (conds.length) res.push(' The relief granted is subject to the following conditions:');
+      break;
+    case 'denied': res.push(subject, ' is hereby DENIED.'); break;
+    case 'tabled': res.push('consideration of this appeal is TABLED and continued to the hearing of ', until, '.'); break;
+    case 'dismissed': res.push('the appeal is hereby DISMISSED.'); break;
+    case 'withdrawn': res.push('the appeal, having been withdrawn by the Appellant, is hereby removed from the docket.'); break;
+  }
+  B.push({ p: res });
+  if ((d.decision === 'granted_cond' || d.decision === 'granted_part') && conds.length) {
+    B.push({ ol: conds.map((c, i) => T({ v: c }, i === conds.length - 1 ? '.' : ';')) });
+  }
+  lines(d.further).forEach(f => B.push({ p: T('BE IT FURTHER RESOLVED that ', { v: f.replace(/^that\s+/i, '') }) }));
+
+  // Vote
+  const members = settings.members;
+  const by = v => members.filter(m => (d.votes[m] || 'Yea') === v);
+  const yeas = by('Yea'), nays = by('Nay'), abst = [...by('Abstain'), ...by('Recused')], absent = by('Absent');
+  const vote = [];
+  vote.push(T('Moved by ', blank(d.movedBy, 'member'), ', seconded by ', blank(d.secondedBy, 'member'), '.'));
+  if (members.length) {
+    vote.push(T('Yeas: ', yeas.join(', ') || 'None'));
+    vote.push(T('Nays: ', nays.join(', ') || 'None'));
+    if (abst.length) vote.push(T('Abstaining / recused: ', abst.join(', ')));
+    if (absent.length) vote.push(T('Absent: ', absent.join(', ')));
+    vote.push(T(`Vote: ${yeas.length}–${nays.length}. Motion ${yeas.length > nays.length ? 'carried' : 'failed'}.`));
+  }
+  B.push({ vote });
+  return B;
+}
+
+function partHTML(x) { return typeof x === 'string' ? esc(x) : x.blank ? `<span class="blank">[${esc(x.blank)}]</span>` : esc(x.v); }
+function partText(x) { return typeof x === 'string' ? x : x.blank ? `[${x.blank}]` : x.v; }
+
+function titleLine(d) {
+  return T2(d.appellant.trim() ? `Appeal of ${d.appellant.trim()}` : 'Appeal of [Appellant]', d.address.trim() ? `, ${d.address.trim()}` : '');
+}
+function T2(...a) { return a.join(''); }
+
+function renderHTML(d) {
+  const blocks = buildResolution(d);
+  const s = settings;
+  let h = `<div class="hd"><div class="b1">${esc(s.board || DEFAULT_SETTINGS.board)}</div><div class="b2">${esc(s.city || '')}</div><div class="b3">RESOLUTION</div></div>`;
+  h += `<div class="meta"><span>Docket No. ${partHTML(blank(d.docket, 'docket'))}</span><span>${partHTML(blank(fmtDate(d.hearingDate), 'hearing date'))}</span></div>`;
+  h += `<div class="re">In re: ${esc(titleLine(d))}</div>`;
+  for (const b of blocks) {
+    if (b.p) h += `<p>${b.p.map(partHTML).join('')}</p>`;
+    if (b.ol) h += `<ol>${b.ol.map(li => `<li>${li.map(partHTML).join('')}</li>`).join('')}</ol>`;
+    if (b.vote) h += `<div class="vote">${b.vote.map(v => `<p>${v.map(partHTML).join('')}</p>`).join('')}</div>`;
+  }
+  h += `<div class="sig"><div class="line">${esc(s.chair || '')}${s.chair ? ', ' : ''}Chair</div><div class="line">${esc(s.secretary || '')}${s.secretary ? ', ' : ''}Secretary</div></div>`;
+  return h;
+}
+
+function toPlain(d) {
+  const s = settings, out = [];
+  out.push((s.board || DEFAULT_SETTINGS.board).toUpperCase(), s.city || '', '', 'RESOLUTION', '');
+  out.push(`Docket No. ${partText(blank(d.docket, 'docket'))}    ${partText(blank(fmtDate(d.hearingDate), 'hearing date'))}`);
+  out.push(`In re: ${titleLine(d)}`, '');
+  for (const b of buildResolution(d)) {
+    if (b.p) out.push(b.p.map(partText).join(''), '');
+    if (b.ol) { b.ol.forEach((li, i) => out.push(`   ${i + 1}. ${li.map(partText).join('')}`)); out.push(''); }
+    if (b.vote) { b.vote.forEach(v => out.push(v.map(partText).join(''))); out.push(''); }
+  }
+  out.push('', '______________________________        ______________________________');
+  out.push(`${s.chair ? s.chair + ', ' : ''}Chair`.padEnd(38) + `${s.secretary ? s.secretary + ', ' : ''}Secretary`);
+  return out.join('\n');
+}
+
+function render() { $('#paper').innerHTML = renderHTML(readForm()); }
+
+// ---------- drafts ----------
+function draftLabel(d) { return d.docket.trim() || d.appellant.trim() || d.address.trim() || 'Untitled'; }
+function renderDrafts() {
+  const list = $('#draftList');
+  const sorted = [...drafts].sort((a, b) => b.updated - a.updated);
+  list.innerHTML = sorted.map(r => `
+    <li data-id="${r.id}" class="${r.id === currentId ? 'on' : ''}">
+      <div class="d-title">${esc(draftLabel(r.data))}</div>
+      <div class="d-sub">${esc([r.data.appellant, r.data.address].filter(Boolean).join(' · ') || '—')}</div>
+      <div class="d-sub">Saved ${new Date(r.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+      <button class="d-del" title="Delete" data-del="${r.id}">✕</button>
+    </li>`).join('');
+  $('#draftEmpty').style.display = drafts.length ? 'none' : '';
+}
+$('#draftList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const r = drafts.find(x => x.id === del.dataset.del);
+    if (!confirm(`Delete "${draftLabel(r.data)}"?`)) return;
+    drafts = drafts.filter(x => x.id !== del.dataset.del);
+    saveJSON(LS_DRAFTS, drafts);
+    if (currentId === del.dataset.del) { currentId = null; }
+    renderDrafts(); return;
+  }
+  const li = e.target.closest('li[data-id]');
+  if (!li) return;
+  if (dirty && !confirm('Discard unsaved changes?')) return;
+  const r = drafts.find(x => x.id === li.dataset.id);
+  currentId = r.id; writeForm({ ...blankData(), ...r.data }); setDirty(false); renderDrafts();
+});
+
+function save() {
+  const data = readForm(), now = Date.now();
+  if (currentId) { const r = drafts.find(x => x.id === currentId); r.data = data; r.updated = now; }
+  else { currentId = crypto.randomUUID(); drafts.push({ id: currentId, data, created: now, updated: now }); }
+  saveJSON(LS_DRAFTS, drafts); setDirty(false); renderDrafts(); toast('Saved');
+}
+
+function setDirty(v) { dirty = v; $('#status').textContent = v ? 'Unsaved changes' : (currentId ? 'All changes saved' : ''); }
+function changed() { setDirty(true); syncVisibility(); render(); }
+
+// ---------- settings ----------
+function openSettings() {
+  $('#sBoard').value = settings.board; $('#sCity').value = settings.city;
+  $('#sChair').value = settings.chair; $('#sSecretary').value = settings.secretary;
+  $('#sMembers').value = settings.members.join('\n');
+  $('#settings').showModal();
+}
+$('#btnSettings').onclick = openSettings;
+$('#sCancel').onclick = () => $('#settings').close();
+$('#sSave').onclick = () => {
+  const d = readForm();
+  settings = {
+    board: $('#sBoard').value.trim() || DEFAULT_SETTINGS.board, city: $('#sCity').value.trim(),
+    chair: $('#sChair').value.trim(), secretary: $('#sSecretary').value.trim(),
+    members: [...new Set(lines($('#sMembers').value))],
+  };
+  saveJSON(LS_SETTINGS, settings); $('#settings').close();
+  renderVotes(d); render(); toast('Settings saved');
+};
+
+// ---------- outputs ----------
+$('#btnSave').onclick = save;
+$('#btnPrint').onclick = () => window.print();
+$('#btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(toPlain(readForm())); toast('Copied to clipboard'); }
+  catch { toast('Copy failed — select the preview and copy instead'); }
+};
+$('#btnWord').onclick = () => {
+  const d = readForm();
+  const css = `body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5}
+    .hd{text-align:center}.b1{font-weight:bold;font-size:13pt;text-transform:uppercase}.b3{font-weight:bold;font-size:14pt;margin-top:12pt;letter-spacing:2px}
+    .meta{font-weight:bold}.re{text-align:center;font-style:italic}p{text-align:justify;margin:0 0 10pt}.vote p{margin:0 0 2pt}
+    .sig{margin-top:36pt}.line{border-top:1px solid #000;width:45%;display:inline-block;margin-right:8%;padding-top:3pt}`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>${css}</style></head><body>${renderHTML(d).replace(/<span class="blank">/g, '<span style="background:#fff4c2">')}</body></html>`;
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BBS Resolution ${(d.docket || draftLabel(d)).replace(/[^\w.-]+/g, ' ').trim()}.doc`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$('#btnNew').onclick = () => {
+  if (dirty && !confirm('Discard unsaved changes?')) return;
+  currentId = null; writeForm(blankData()); setDirty(false); renderDrafts();
+};
+$('#btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ settings, drafts }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `bbs-resolutions-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const incoming = Array.isArray(j.drafts) ? j.drafts : [];
+    const have = new Set(drafts.map(x => x.id));
+    let added = 0;
+    incoming.forEach(r => { if (r && r.id && r.data && !have.has(r.id)) { drafts.push(r); added++; } });
+    if (j.settings && !settings.members.length && confirm('Also use the board settings from this file?')) { settings = { ...DEFAULT_SETTINGS, ...j.settings }; saveJSON(LS_SETTINGS, settings); renderVotes(readForm()); }
+    saveJSON(LS_DRAFTS, drafts); renderDrafts(); render(); toast(`Imported ${added} resolution${added === 1 ? '' : 's'}`);
+  } catch { toast('That file could not be read'); }
+  e.target.value = '';
+};
+$('#btnAddCode').onclick = () => { addCodeRow(); changed(); };
+
+form.addEventListener('input', changed);
+form.addEventListener('change', changed);
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
+
+// ---------- boot ----------
+renderFindingChecks();
+writeForm(blankData());
+renderDrafts();
+setDirty(false);
+</script>
+</body>
+</html>
