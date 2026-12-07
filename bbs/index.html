@@ -54,6 +54,17 @@ td input[type=date]{padding:3px 6px}
 .paper table{border:0;border-radius:0}.paper th,.paper td{border:0;padding:2px 8px 2px 0;font-size:12.5px;background:none;color:#000}
 .paper .brk{border-top:2px dashed #b8bfd0;margin:26px -52px 22px;padding-top:4px;color:#8a93a8;font-size:10.5px;text-align:center}
 .empty{color:var(--mut);padding:26px;text-align:center}
+.paper.lt{padding:0;max-width:none;width:8.5in;min-height:11in;font-size:12pt;line-height:1.17;position:relative}
+.letter{padding:1.0in 1in 1.3in;min-height:11in;position:relative}
+.letter .lh{width:2.15in;display:block;margin:-0.5in 0 0.04in -0.02in}
+.letter p{margin:0}.letter sup{font-size:65%;line-height:0}
+.letter .ph{background:#fff3c4}
+.letter .sigblock{text-align:center;margin:0 1.06in}
+.letter .sigblock img{width:2.6in;display:block;margin:0 auto -0.12in}
+.letter .sigline{border-top:1.3px solid #000;margin-bottom:2px}
+.letter .lfoot{position:absolute;left:.5in;right:.5in;bottom:.25in;text-align:center;font-family:Poppins,"Poppins Light",system-ui,sans-serif;font-weight:300;color:#2a2c6c;font-size:9.5pt}
+.letter .lfoot .ft{border-top:1px solid #404040;padding-top:10px}
+.letter .lfoot .star{color:#e31b23;font-size:14pt;margin-top:2px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;background:#1d2433;color:#fff;padding:9px 16px;border-radius:8px;z-index:50;display:none;max-width:90vw;font-size:13px}
 tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid #cdd7ee}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(20,30,60,.14);z-index:20;overflow:hidden}
@@ -61,7 +72,7 @@ tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid
 .si{padding:8px 11px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eef1f7}
 .si:last-child{border-bottom:0}.si.on,.si:hover{background:#eef3ff}
 .si span:nth-child(2){color:var(--mut);font-size:12.5px;flex:1 1 140px}
-@media print{header,nav,.bar,.banner,.noprint,.split>div:first-child{display:none!important}main{padding:0;max-width:none}.split{display:block}.paper{border:0;box-shadow:none;padding:0;max-width:none}.paper.bordered{outline:0}.paper .brk{page-break-before:always;border:0;color:#fff;margin:0}}
+@media print{header,nav,.bar,.banner,.noprint,.split>div:first-child{display:none!important}main{padding:0;max-width:none}.split{display:block}.paper{border:0;box-shadow:none;padding:0;max-width:none}.paper.bordered{outline:0}.paper .brk{page-break-before:always;border:0;color:#fff;margin:0}.paper.lt{width:auto;min-height:0}.letter{min-height:10.9in}.letter .ph{background:none}}
 </style>
 </head>
 <body>
@@ -349,28 +360,134 @@ function agendaHTML(){
   <table><tr><th>DOCKET NO.</th><th>ADDRESS</th><th>INSPECTOR/S</th></tr>${list.map(c=>`<tr><td>${esc(c.docket)}</td><td>${esc(memoAddr(c.address))}</td><td>${esc(c.inspector)}</td></tr>`).join('')}</table>`;
 }
 
-function resolutionHTML(c){
-  const o=c.outcome||{}; const addr=street(c.address);
-  const lines=[c.ownerName,...String(c.ownerAddr||'').split('\n')].filter(Boolean);
-  const mail=lines.map((l,i)=>i<2?`<b>${esc(l)}</b>`:esc(l)).join('<br>');   /* sample: name + street line bold, city line regular */
-  const rem='; the property is <b>REMANDED</b> to the Department of Building and Housing for supervision and any further action.';
-  let dec='[choose a decision]';
-  if(o.decision==='grant'){
-    const p=o.permit?`until ${esc(longD(o.permit))}, to pull all permits and `:'';
-    dec=`a motion is in order at this time <b>GRANT the Appellant ${p}until ${esc(longD(o.abate)||'[date]')} to complete abatement</b>${rem}`;
-  }else if(o.decision==='deny') dec=`a motion is in order at this time <b>DENY the Appellant's request for additional time to complete abatement</b>${rem}`;
-  else if(o.decision==='closed') dec=`a motion is in order at this time <b>FIND the Notice of Violation CLOSED</b>${rem}`;
+/* ---------- Resolution letter ----------
+   One model drives both the on-screen letter and the Word file, so they never drift apart.
+   Wording, bolding and layout follow the Board's 2026 resolutions (A-005-26 … A-023-26). */
+const RES_NAVY='1F3762', FOOT_BLUE='2A2C6C', STAR_RED='E31B23';
+const FOOTER_TEXT=['601 Lakeside Ave. E. | Room 516 | Cleveland, OH 44114 | ',{t:'T:',b:1},' 216-664-2418 | clevelandohio.gov'];
+const SIG_KEY='bbs_desk_signature';
+const getSig=()=>{try{return localStorage.getItem(SIG_KEY)||''}catch(e){return ''}};
+/* split ordinals so "153rd" prints as 153 + superscript "rd", as in the samples */
+function ordRuns(text,f={}){
+  const out=[];let last=0;const re=/(\d)(st|nd|rd|th)\b/g;let m;
+  while((m=re.exec(text))){out.push({...f,t:text.slice(last,m.index+1)});out.push({...f,t:m[2],sup:1});last=m.index+m[0].length}
+  out.push({...f,t:text.slice(last)});return out.filter(r=>r.t);
+}
+const ph=s=>'['+s+']';
+function noticeText(c){
   const nv=(c.novs||[]).filter(x=>x.type||x.date);
-  const novTxt=nv.length?nv.map((x,i)=>`${i===0?'<b>NOTICE OF VIOLATION – '+esc((x.type||'').toUpperCase())+'</b>':'<b>'+esc((x.type||'').toUpperCase())+'</b>'}${x.date?' dated '+esc(longD(x.date)):''}`).join(' AND '):'<b>NOTICE OF VIOLATION</b>';
-  return `<p>${esc(longD(o.adopt)||'[adoption date]')}</p><p>${mail}</p>
-  <p>Re: <b>RESOLUTION</b>: Docket ${esc(c.docket)}; <b>${esc(addr)}</b></p>
-  <p><b>WHEREAS ${esc(c.ownerName)},</b> Owner of the ${esc(prop(c))}, located on the premises known as <b>${esc(addr)},</b> appeals from a ${novTxt}, of the Director of the Department of Building and Housing, requiring compliance with the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).</p>
-  <p><b>WHEREAS</b>, the Board of Building Standards and Building Appeals held a hybrid hearing on <b>${esc(dow(o.held))} ${esc(longD(o.held).toUpperCase())},</b> in Room 514 and by way of Webex, <b>${esc(o.attendees||c.ownerName)},</b> and the Department of Building and Housing were afforded the opportunity to discuss all the points at issue and,</p>
-  <p><b>BE IT RESOLVED,</b> ${dec}</p>
-  <p>Further, you have a right to appeal this Resolution if your case involved a decision of the Ohio Building Code, pursuant to Section 3781.19 of the Revised Code; you may appeal within thirty (30) days from the date of this adopted Resolution to the Ohio Board of Appeals for a De Novo hearing before that Board. In all cases pursuant to section 3781.031 of the Ohio Revised Code, you may appeal directly to the Court of Common Pleas within thirty (30) days from the date of this adopted Resolution.</p>
-  <p>Approved and Adopted by the Board of Building Standards and Building Appeals on ${esc(dow(o.adopt))}, <b>${esc(longD(o.adopt)||'[date]')}</b>, subject to the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).</p>
-  <p style="margin-top:46px;text-align:center">${esc(state.chair)}, Chairman</p>
-  <p class="c sm" style="margin-top:40px;border-top:1px solid #999;padding-top:6px">601 Lakeside Ave. E. | Room 516 | Cleveland, OH 44114 | T: 216-664-2418 | clevelandohio.gov</p>`;
+  if(!nv.length)return'NOTICE OF VIOLATION';
+  return nv.map(x=>{
+    const ty=String(x.type||'').trim();
+    const head=/^(NOTICE|ADJUDICATION|ORDER)/i.test(ty)?ty:'NOTICE OF VIOLATION – '+ty.toUpperCase();
+    return head+(x.date?', dated '+longD(x.date):'');
+  }).join(' AND ');
+}
+function resModel(c){
+  const o=c.outcome||{},addr=street(c.address)||ph('property address'),owner=c.ownerName||ph('owner');
+  const P=[];const p=(runs,opt={})=>P.push({runs,...opt});
+  const B=t=>({t,b:1});
+  /* date + mailing block + Re line: single-spaced, gap after the Re line */
+  p([longD(o.adopt)||ph('adoption date')],{after:0});
+  const mail=String(c.ownerAddr||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  p([B(owner)],{after:0});
+  mail.forEach((l,i)=>p([i===0?B(l):l],{after:0}));
+  p(['Re: ',B('RESOLUTION'),': ',{t:'Docket '+(c.docket||ph('docket'))+';',u:1},' ',...ordRuns(addr,{b:1,u:1})]);
+  /* first WHEREAS */
+  const nt=noticeText(c);
+  p([{t:'WHEREAS ',b:1,color:RES_NAVY},B(owner+', '),'Owner of the '+(prop(c)||ph('occupancy / structure'))+', located on the premises known ',
+     ...ordRuns(addr+', ',{b:1}),'appeals from '+(/^[AEIOU]/i.test(nt)?'an ':'a '),B(nt),
+     ', of the Director of the Department of Building and Housing, requiring compliance with the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).']);
+  /* hearing WHEREAS */
+  p([B('WHEREAS'),', the Board of Building Standards and Building Appeals held a hybrid hearing on ',B(dow(o.held)||ph('day')),' ',B((longD(o.held)||ph('hearing date'))+', '),
+     'in Room 514 and by way of Webex, ',B((o.attendees||owner)+','),' and the Department of Building and Housing were afforded the opportunity to discuss all the points at issue and,']);
+  /* decision */
+  const REM=['; the property is ',B('REMANDED'),' to the Department of Building and Housing for supervision and any further action to the Department of Building and Housing for further action.'];
+  const abate=longD(o.abate)||ph('abatement date');
+  let d;
+  if(o.decision==='grant'&&o.permit) d=[B(`GRANT the Appellant until ${longD(o.permit)}, to pull all permits and until ${abate} to complete abatement`),...REM];
+  else if(o.decision==='grant') d=[B('GRANT'),' the Appellant until ',B(abate),', to complete abatement of the violations',...REM];
+  else if(o.decision==='deny') d=[B('DENY'),' the Appellant’s request and to ',B('REMAND;'),' the property is ',B('REMANDED'),' to the Department of Building and Housing for supervision and any further action to the Department of Building and Housing for further action.'];
+  else if(o.decision==='variance') d=['to ',B('GRANT a variance for relief from '+(String(o.variance||'').trim().replace(/[.;\s]+$/,'')||ph('describe the relief'))+'. The variance is granted'),'; the property is REMANDED to the Department of Building and Housing for supervision and any further action.'];
+  else if(o.decision==='closed') d=[B('FIND the Notice of Violation CLOSED'),...REM];
+  else d=[ph('choose a decision')];
+  p([B('BE IT RESOLVED, '),'a motion is in order at this time ',...d]);
+  p(['Further, you have a right to appeal this Resolution if your case involved a decision of the Ohio Building Code, pursuant to Section 3781.19 of the Revised Code; you may appeal within thirty (30) days from the date of this adopted Resolution to the Ohio Board of Appeals for a De Novo hearing before that Board. In all cases pursuant to section 3781.031 of the Ohio Revised Code, you may appeal directly to the Court of Common Pleas within thirty (30) days from the date of this adopted Resolution.']);
+  p(['Approved and Adopted by the Board of Building Standards and Building Appeals on '+(dow(o.adopt)||ph('day'))+', ',B(longD(o.adopt)||ph('adoption date')),', subject to the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).'],{after:360});
+  return P.map(x=>({...x,runs:x.runs.map(r=>typeof r==='string'?{t:r}:r)}));
+}
+function runHTML(r){
+  let h=esc(r.t);if(/^\[.*\]$/.test(r.t))h=`<span class="ph">${h}</span>`;
+  if(r.sup)h=`<sup>${h}</sup>`;if(r.u)h=`<u>${h}</u>`;if(r.b)h=`<b>${h}</b>`;
+  return r.color?`<span style="color:#${r.color}">${h}</span>`:h;
+}
+function resolutionHTML(c){
+  const sig=getSig();
+  const body=resModel(c).map(x=>`<p style="margin-bottom:${x.after===0?0:x.after?x.after/20:12}pt">${x.runs.map(runHTML).join('')}</p>`).join('');
+  return `<div class="letter"><img class="lh" src="assets/cle-logo.png" alt="City of Cleveland">${body}
+   <div class="sigblock">${sig?`<img src="${sig}" alt="">`:'<div style="height:.55in"></div>'}<div class="sigline"></div><div>${esc(state.chair)}, Chairman</div></div>
+   <div class="lfoot"><div class="ft">${FOOTER_TEXT.map(x=>typeof x==='string'?esc(x):`<b>${esc(x.t)}</b>`).join('')}</div><div class="star">★</div></div></div>`;
+}
+
+/* --- resolution as a real Word document: letterhead in the header, address + star in the footer --- */
+const WNS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+const XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function wRun(r){
+  let pr='';
+  if(r.font)pr+=`<w:rFonts w:ascii="${r.font}" w:hAnsi="${r.font}" w:cs="${r.font}"/>`;
+  if(r.b)pr+='<w:b/><w:bCs/>';
+  if(r.color)pr+=`<w:color w:val="${r.color}"/>`;
+  if(r.sz)pr+=`<w:sz w:val="${r.sz}"/><w:szCs w:val="${r.sz}"/>`;
+  if(r.u)pr+='<w:u w:val="single"/>';
+  if(r.sup)pr+='<w:vertAlign w:val="superscript"/>';
+  return `<w:r>${pr?'<w:rPr>'+pr+'</w:rPr>':''}<w:t xml:space="preserve">${X(r.t)}</w:t></w:r>`;
+}
+function wPara(runs,o={}){
+  let pr='';
+  if(o.border)pr+=`<w:pBdr><w:${o.border} w:val="single" w:sz="${o.bsz||6}" w:space="${o.bspace||1}" w:color="${o.bcolor||'000000'}"/></w:pBdr>`;
+  pr+=`<w:spacing w:before="${o.before||0}" w:after="${o.after==null?240:o.after}" w:line="240" w:lineRule="auto"/>`;
+  if(o.indL!=null||o.indR!=null)pr+=`<w:ind w:left="${o.indL||0}" w:right="${o.indR||0}"/>`;
+  if(o.center)pr+='<w:jc w:val="center"/>';
+  return `<w:p><w:pPr>${pr}</w:pPr>${runs.map(r=>typeof r==='string'?wRun({t:r}):r.raw||wRun(r)).join('')}</w:p>`;
+}
+function wPic(rid,id,name,wIn,hIn){
+  const cx=Math.round(wIn*914400),cy=Math.round(hIn*914400);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${name}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+async function fetchBytes(url){const r=await fetch(url);if(!r.ok)throw new Error('could not load '+url);return new Uint8Array(await r.arrayBuffer())}
+function imgSize(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res([i.naturalWidth,i.naturalHeight]);i.onerror=()=>rej(new Error('bad signature image'));i.src=src})}
+async function buildResolutionDocx(c){
+  const z=new JSZip(),sig=getSig();
+  const logo=await fetchBytes('assets/cle-logo.png');
+  z.file('word/media/logo.png',logo);
+  let sigRun='',sigExt='png';
+  if(sig){
+    const [w,h]=await imgSize(sig);sigExt=/^data:image\/jpe?g/.test(sig)?'jpeg':'png';
+    z.file('word/media/signature.'+sigExt,sig.split(',')[1],{base64:true});
+    sigRun=wPic('rIdSig',2,'Signature',2.6,2.6*h/w);
+  }
+  const body=resModel(c).map(x=>wPara(x.runs,{after:x.after})).join('')
+    +wPara(sigRun?[{raw:sigRun}]:[],{center:true,after:0,before:sigRun?0:600,border:'bottom',bsz:8,indL:1530,indR:1530})
+    +wPara([`${state.chair}, Chairman`],{center:true,after:0});
+  const sect=`<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFtr"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1980" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="360" w:gutter="0"/></w:sectPr>`;
+  const ftRuns=FOOTER_TEXT.map(x=>({...(typeof x==='string'?{t:x}:x),font:'Poppins Light',sz:19,color:FOOT_BLUE}));
+  const header=`${XML}<w:hdr ${WNS}>${wPara([{raw:wPic('rIdLogo',1,'City of Cleveland',2.15,2.15*146/473)}],{after:0})}</w:hdr>`;
+  const footer=`${XML}<w:ftr ${WNS}>${wPara(ftRuns,{center:true,after:60,border:'top',bsz:6,bspace:10,bcolor:'404040',indL:-720,indR:-720})}${wPara([{t:'★',font:'Segoe UI Symbol',sz:24,color:STAR_RED}],{center:true,after:0})}</w:ftr>`;
+  const rel=(id,type,target)=>`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`;
+  z.file('[Content_Types].xml',`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`);
+  z.file('_rels/.rels',`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel('rId1','officeDocument','word/document.xml')}</Relationships>`);
+  z.file('word/_rels/document.xml.rels',`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel('rIdSty','styles','styles.xml')}${rel('rIdHdr','header','header1.xml')}${rel('rIdFtr','footer','footer1.xml')}${sig?rel('rIdSig','image','media/signature.'+sigExt):''}</Relationships>`);
+  z.file('word/_rels/header1.xml.rels',`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel('rIdLogo','image','media/logo.png')}</Relationships>`);
+  z.file('word/styles.xml',`${XML}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Century Gothic" w:hAnsi="Century Gothic" w:cs="Century Gothic"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`);
+  z.file('word/header1.xml',header);
+  z.file('word/footer1.xml',footer);
+  z.file('word/document.xml',`${XML}<w:document ${WNS}><w:body>${body}${sect}</w:body></w:document>`);
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function downloadResolution(c){
+  if(typeof JSZip==='undefined'){toast('The Word export library did not load. Check the connection and reload.');return}
+  try{saveBlob(`${c.docket}-${(c.ownerName||'').toUpperCase()}-${street(c.address).toUpperCase()}`.replace(/[\\/:*?"<>|]+/g,' ').trim()+' RESOLUTION.docx',await buildResolutionDocx(c))}
+  catch(e){toast('Could not build the file ('+((e&&e.message)||'error')+').')}
 }
 
 /* ---------- Word (.docx) export ---------- */
@@ -528,14 +645,15 @@ function viewResolution(){
   const o=c.outcome;
   $('#app').innerHTML=`<div class="split"><div class="card noprint"><h2>Outcome</h2>
    <label>Case</label><select id="pick">${cs.map(x=>`<option value="${x.id}" ${x.id===pick?'selected':''}>${esc(x.docket)} — ${esc(street(x.address))}</option>`).join('')}</select>
-   <label>Decision</label><select data-o="decision"><option value="">—</option><option value="grant" ${o.decision==='grant'?'selected':''}>Grant time + remand</option><option value="deny" ${o.decision==='deny'?'selected':''}>Deny + remand</option><option value="closed" ${o.decision==='closed'?'selected':''}>Find NOV closed + remand</option></select>
+   <label>Decision</label><select data-o="decision"><option value="">—</option><option value="grant" ${o.decision==='grant'?'selected':''}>Grant time + remand</option><option value="deny" ${o.decision==='deny'?'selected':''}>Deny + remand</option><option value="variance" ${o.decision==='variance'?'selected':''}>Grant a variance + remand</option><option value="closed" ${o.decision==='closed'?'selected':''}>Find NOV closed + remand (wording not confirmed)</option></select>
+   ${o.decision==='variance'?`<label>Variance for relief from…</label><textarea data-o="variance" placeholder="the requirements relating to the protective opening limits of table 705.8 where it applies to …">${esc(o.variance||'')}</textarea>`:''}
    <label>Hearing held on</label><input type="date" data-o="held" value="${esc(o.held)}">
    <label>Who appeared (as it should read)</label><input data-o="attendees" value="${esc(o.attendees)}" placeholder="Matthew and Mark DeCaprio">
-   <div class="two"><div><label>Pull permits by</label><input type="date" data-o="permit" value="${esc(o.permit)}"></div><div><label>Complete abatement by</label><input type="date" data-o="abate" value="${esc(o.abate)}"></div></div>
+   <div class="two"><div><label>Pull permits by <span style="font-weight:400">(optional)</span></label><input type="date" data-o="permit" value="${esc(o.permit)}"></div><div><label>Complete abatement by</label><input type="date" data-o="abate" value="${esc(o.abate)}"></div></div>
    <label>Resolution adopted on (next hearing)</label><input type="date" data-o="adopt" value="${esc(o.adopt)}">
-   <p class="muted">Deny / closed wording is a placeholder until confirmed against past resolutions. The vote record (3 affirmative votes) is not on the resolution yet.</p>
+   <p class="muted">Grant, deny and variance wording follow the Board’s 2026 resolutions. “NOV closed” has no sample yet. Highlighted [brackets] are still missing. The chairman’s signature prints only if it has been added in Settings on this computer.</p>
    <div class="row" style="margin-top:12px"><button class="btn pri" id="dlres">Download Word</button><button class="btn" id="print">Print</button></div></div>
-   <div><div class="paper" id="prev">${resolutionHTML(c)}</div></div></div>`;
+   <div style="overflow:auto"><div class="paper lt" id="prev">${resolutionHTML(c)}</div></div></div>`;
 }
 
 function viewSettings(){
@@ -544,6 +662,10 @@ function viewSettings(){
    <p class="muted">Next docket will be <b>${nextLabel()}</b>. The counter never goes below this number and never reuses a number already saved here. Seeded at 277 because the November 18 memo ends at A-276-26: confirm the real last number.</p>
    <label>Chairman (prints on resolutions)</label><input data-s="chair" value="${esc(state.chair)}">
    <div style="margin-top:16px"><button class="btn" id="demo">Load two demo cases (A-004-26, A-005-26)</button></div></section>
+   <section class="card"><h2>Chairman’s signature</h2>
+   <p class="muted" style="margin-top:0">Optional. A signature image added here is kept in this browser only. It is never uploaded or put in backups, and it prints on resolutions made on this computer.</p>
+   ${getSig()?`<img src="${getSig()}" alt="" style="max-width:260px;display:block;margin:8px 0;border:1px dashed var(--line)">`:'<p class="muted">No signature on this computer: resolutions print a blank signature line.</p>'}
+   <div class="row" style="margin-top:10px"><button class="btn" id="sigpick">${getSig()?'Replace':'Add'} signature image</button>${getSig()?'<button class="btn dng" id="sigclear">Remove</button>':''}<input type="file" id="sigFile" accept="image/png,image/jpeg" hidden></div></section>
    <section class="card"><h2>Backup</h2>
    <p class="muted" style="margin-top:0">Everything on this Desk is saved in this browser. Export a backup to keep a copy or to move the cases to another computer; importing replaces what is here.</p>
    <div class="row" style="margin-top:10px"><button class="btn" id="export">Export backup</button><button class="btn" id="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></section>
@@ -606,7 +728,9 @@ document.addEventListener('click',async e=>{
     return}
   if(t.id==='print'){window.print();return}
   if(t.id==='dlag'){downloadDoc('Agenda '+state.hearing.date,$('#prev').innerHTML);return}
-  if(t.id==='dlres'){const c=state.cases.find(x=>x.id===pick);downloadDoc('Resolution '+c.docket,$('#prev').innerHTML);return}
+  if(t.id==='dlres'){downloadResolution(state.cases.find(x=>x.id===pick));return}
+  if(t.id==='sigpick'){$('#sigFile').click();return}
+  if(t.id==='sigclear'){localStorage.removeItem(SIG_KEY);toast('Signature removed from this computer.');viewSettings();return}
   if(t.id==='demo'){
     if(!dbx){toast('Browser storage is not available.');return}
     try{for(const c of demoCases(state.hearing.date)){if(!state.cases.find(x=>x.id===c.id)){await dbx.doc('cases/'+c.id).set(strip(c));if(!state.cases.find(x=>x.id===c.id))state.cases.push({...c})}}toast('Demo cases loaded.');render()}catch(e){toast('Could not load demo cases: '+((e&&(e.message||e.code))||e))}
@@ -615,6 +739,12 @@ document.addEventListener('click',async e=>{
     if(!dbx)return;
     saveBlob(`BBS Desk backup ${today()}.json`,new Blob([JSON.stringify({app:'bbs-desk',version:1,exported:new Date().toISOString(),data:dbx.dump()},null,2)],{type:'application/json'}));return}
   if(t.id==='import'){$('#importFile').click();return}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='sigFile')return;
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(f.size>1.5e6){toast('That image is over 1.5 MB. Use a smaller PNG or JPEG.');return}
+  const r=new FileReader();r.onload=()=>{try{localStorage.setItem(SIG_KEY,r.result);toast('Signature saved on this computer.');viewSettings()}catch(err){toast('Could not save the image in this browser.')}};r.readAsDataURL(f);
 });
 document.addEventListener('change',async e=>{
   if(e.target.id!=='importFile')return;
@@ -638,13 +768,13 @@ function onEdit(e){
   if(el.dataset.hd){const c=state.cases.find(x=>x.id===el.dataset.hd);c.hearingDate=el.value;queueCase(c.id);if(e.type==='change')viewCases();return}
   if(el.dataset.h){state.hearing[el.dataset.h]=el.value;queueHearing();$('#prev').innerHTML=agendaHTML();return}
   if(el.id==='pick'){pick=el.value;viewResolution();return}
-  if(el.dataset.o){const c=state.cases.find(x=>x.id===pick);c.outcome[el.dataset.o]=el.value;queueCase(c.id);$('#prev').innerHTML=resolutionHTML(c);return}
+  if(el.dataset.o){const c=state.cases.find(x=>x.id===pick);c.outcome[el.dataset.o]=el.value;queueCase(c.id);if(el.dataset.o==='decision')viewResolution();else $('#prev').innerHTML=resolutionHTML(c);return}
   if(el.dataset.s){state[el.dataset.s]=el.dataset.s==='floor'?(+el.value||1):el.value;queueConfig();chipUpdate();return}
   if(el.dataset.w){state.wards[el.dataset.w]=el.value;queueConfig();return}
   if(el.id==='flt'){fltText=el.value;applyFilter()}
 }
 document.addEventListener('input',e=>{if(e.target.type!=='checkbox'&&e.target.id!=='preset'&&e.target.tagName!=='SELECT')onEdit(e)});
-document.addEventListener('change',e=>{if(e.target.id!=='importFile'&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'||e.target.type==='date'))onEdit(e)});
+document.addEventListener('change',e=>{if(e.target.id!=='importFile'&&e.target.id!=='sigFile'&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'||e.target.type==='date'))onEdit(e)});
 initStorage();
 render();
 </script>
