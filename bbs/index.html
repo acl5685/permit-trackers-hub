@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BBS Desk</title>
+<script src="jszip.min.js"></script>
+<style>
+:root{--ink:#1d2433;--mut:#5f6b7f;--line:#d9deea;--bg:#f2f4f9;--card:#fff;--pri:#1f3a6e;--pri2:#2f56a6;--ok:#17703f;--okbg:#e3f4ea;--bad:#a12626;--badbg:#fbe8e8;--warn:#8a5a00;--warnbg:#fff3d6}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--pri);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:17px;font-weight:600}
+header .sub{opacity:.8;font-size:12.5px}
+header .chip{margin-left:auto;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:99px;font-size:12.5px}
+header a.back{color:#fff;opacity:.8;font-size:12.5px;text-decoration:none}
+header a.back:hover{opacity:1;text-decoration:underline}
+nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:0 18px;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:12px 16px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--pri);border-color:var(--pri);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 18px 90px}
+.banner{background:var(--warnbg);color:var(--warn);border:1px solid #f0d99a;border-radius:8px;padding:8px 12px;margin-bottom:16px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{margin:0 0 12px;font-size:14.5px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+textarea{min-height:58px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #9db6e8;border-color:var(--pri2)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}.row>.btn{flex:0 0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 13px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f4f6fb}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri2)}
+.btn.sm{padding:3px 9px;font-size:12.5px}.btn.dng{color:var(--bad)}
+.muted{color:var(--mut);font-size:12.5px;margin-top:6px}
+.nov{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px;background:#fafbfe}
+.nov .hd{display:flex;gap:8px;align-items:center;margin-bottom:4px}.nov .hd b{font-size:13px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#e9edf6;color:var(--mut)}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 24px;display:flex;gap:10px;align-items:center;justify-content:flex-end;z-index:6}
+.bar .nx{margin-right:auto}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{background:#f6f8fc;color:var(--mut);font-weight:600;font-size:12px}
+td input[type=date]{padding:3px 6px}
+.split{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.paper{background:#fff;border:1px solid #c9cfdd;box-shadow:0 2px 10px rgba(20,30,60,.08);padding:44px 52px;max-width:780px;font-family:"Century Gothic",CenturyGothic,AppleGothic,"Questrial",sans-serif;font-size:13px;line-height:1.5;color:#000}
+.paper.bordered{outline:3px double #555;outline-offset:-14px}
+.paper h3{text-align:center;margin:2px 0;font-size:15px}.paper .big{font-size:17px;font-weight:700}
+.paper p{margin:0 0 10px}.paper .c{text-align:center}.paper .sm{font-size:11px}
+.paper .dk{margin-top:18px}.paper .note{font-size:10.5px;color:#444;border-top:1px solid #aaa;margin-top:14px;padding-top:4px}
+.paper table{border:0;border-radius:0}.paper th,.paper td{border:0;padding:2px 8px 2px 0;font-size:12.5px;background:none;color:#000}
+.paper .brk{border-top:2px dashed #b8bfd0;margin:26px -52px 22px;padding-top:4px;color:#8a93a8;font-size:10.5px;text-align:center}
+.empty{color:var(--mut);padding:26px;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;background:#1d2433;color:#fff;padding:9px 16px;border-radius:8px;z-index:50;display:none;max-width:90vw;font-size:13px}
+tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid #cdd7ee}
+.sug{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(20,30,60,.14);z-index:20;overflow:hidden}
+.sug[hidden]{display:none}
+.si{padding:8px 11px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eef1f7}
+.si:last-child{border-bottom:0}.si.on,.si:hover{background:#eef3ff}
+.si span:nth-child(2){color:var(--mut);font-size:12.5px;flex:1 1 140px}
+@media print{header,nav,.bar,.banner,.noprint,.split>div:first-child{display:none!important}main{padding:0;max-width:none}.split{display:block}.paper{border:0;box-shadow:none;padding:0;max-width:none}.paper.bordered{outline:0}.paper .brk{page-break-before:always;border:0;color:#fff;margin:0}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>BBS Desk · Board of Building Standards &amp; Building Appeals</h1><div class="sub">Case intake · agendas · resolutions</div></div>
+  <div class="chip" id="chip"></div>
+  <a class="back" href="../">← All desks</a>
+</header>
+<nav id="nav"></nav>
+<main><div class="banner noprint">Cases, docket numbers and settings are saved in <b>this browser</b> only. Other computers start empty, so use Settings → Export backup and Import backup to move them. Violation and county owner details are looked up live; anything that doesn't come back can be typed by hand. Wording follows the sample agendas and the A-005-26 resolution.</div><div id="app"></div></main>
+<div id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const parseD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
+const longD=s=>{const d=parseD(s);return d?`${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`:''};
+const dow=s=>{const d=parseD(s);return d?DAYS[d.getUTCDay()]:''};
+const dayDiff=(a,b)=>{const x=parseD(a),y=parseD(b);return x&&y?Math.round((y-x)/864e5):null};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDocket=(n,y)=>`A-${String(n).padStart(3,'0')}-${y}`;
+const docketNum=d=>{const m=/^A-(\d+)-(\d+)$/.exec(d||'');return m?+m[1]:0};
+const SUF={ST:'Street',AVE:'Avenue',AV:'Avenue',RD:'Road',BLVD:'Boulevard',DR:'Drive',CT:'Court',PL:'Place',LN:'Lane',PKWY:'Parkway',TER:'Terrace',CIR:'Circle',HWY:'Highway'};
+function street(addr){
+  const s=String(addr||'').split(',')[0].trim(); if(!s) return '';
+  const w=s.split(/\s+/);
+  return w.map((t,i)=>{
+    const u=t.replace(/\./g,'').toUpperCase();
+    if(/^[NSEW]$/.test(u)&&i>0&&i<w.length-1) return u+'.';
+    if(SUF[u]&&i===w.length-1&&i>0) return SUF[u];
+    if(/^\d+(ST|ND|RD|TH)$/i.test(t)) return t.toLowerCase();
+    if(/^\d/.test(t)) return t;
+    return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase();
+  }).join(' ');
+}
+const memoAddr=a=>street(a).replace(/\s+(Street|Avenue|Road|Boulevard|Drive|Court|Place|Lane|Parkway|Terrace|Circle|Highway)$/,'');
+const epochToDate=ms=>ms?new Date(ms).toLocaleDateString('en-CA',{timeZone:'America/New_York'}):'';
+
+/* ---------- browser storage ----------
+   Same shape as a document database (doc().set/get/delete, onSnapshot), kept in localStorage,
+   so a shared backend can replace it later without touching the rest of the page.
+   Other tabs of this browser stay in step through the storage event. */
+const STORE_KEY='bbs_desk_v1';
+function localDb(){
+  let data={};try{data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}')||{}}catch(e){data={}}
+  const subs=[];
+  const notify=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
+  const persist=()=>{localStorage.setItem(STORE_KEY,JSON.stringify(data));notify()};
+  window.addEventListener('storage',e=>{if(e.key===STORE_KEY){try{data=JSON.parse(e.newValue||'{}')||{}}catch(x){data={}}notify()}});
+  const snap=p=>({exists:p in data,data:()=>data[p]});
+  return{
+    doc:p=>({
+      set:async v=>{data[p]=JSON.parse(JSON.stringify(v));persist()},
+      get:async()=>snap(p),
+      delete:async()=>{delete data[p];persist()},
+      acquire:async()=>({acquired:true}),
+      onSnapshot:f=>{const run=()=>f(snap(p));subs.push(run);run()}}),
+    collection:c=>({onSnapshot:f=>{const run=()=>f({docs:Object.keys(data).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>data[k]}))});subs.push(run);run()}}),
+    dump:()=>JSON.parse(JSON.stringify(data)),
+    load:o=>{data=JSON.parse(JSON.stringify(o));persist()},
+  };
+}
+
+/* ---------- state ---------- */
+const WARDS={1:'Joseph T. Jones',2:'Kevin L. Bishop',3:'Deborah Gray',4:'Kris Harsh',5:'Richard A. Starr',6:'Blaine A. Griffin',7:'Austin N. Davis',8:'Stephanie Howse-Jones',9:'Kevin Conwell',10:'Michael D. Polensek',11:'Nikki Hudson',12:'Tanmay Shah',13:'Brian Kazy',14:'Jasmin Santana',15:''};
+function demoCases(hd){return[
+   {id:'A-004-26',docket:'A-004-26',received:'2026-01-06',section:'Building',extension:false,prevDocket:'',
+    address:'3727 W 159TH ST, CLEVELAND, OH, 44111',parcel:'02523029',ward:'15',occupancy:'R-2 Residential - Non-transient; Apartments (Shared Egress)',
+    structure:'Three Story Wood Frame/Siding/Masonry Veneer Structure',inspector:'R. Derrett',
+    ownerName:'Agape Brittany Hall LLC',ownerAddr:'3186 Warren Rd\nCleveland, OH 44111',
+    appName:'Nam Dang',appTitle:'Agent & Property Manager',appPhone:'440-241-5563',appEmail:'namdang2003@yahoo.com',
+    format:'Web-Ex',dept:'Bldg. & Hous.',request:'six (6) months',hearingDate:hd,
+    novs:[{no:'V25038964',type:'Interior/Exterior Maintenance',date:'2025-12-16',active:'No',status:'Closed',gisAppeal:'2026-03-16',url:''},
+          {no:'V25040728',type:'Exterior Maintenance',date:'2025-12-16',active:'No',status:'Closed',gisAppeal:'2026-03-16',url:''}],outcome:null},
+   {id:'A-005-26',docket:'A-005-26',received:'2026-01-09',section:'Housing',extension:false,prevDocket:'',
+    address:'14222 LAKESHORE BLVD, CLEVELAND, OH, 44110',parcel:'',ward:'',occupancy:'',
+    structure:'One and a Half Story Garage Detached Masonry Property',inspector:'',
+    ownerName:'Benjamin J. Hayes',ownerAddr:'14222 LAKESHORE BLVD\nCLEVELAND, Ohio 44110',
+    appName:'',appTitle:'',appPhone:'',appEmail:'',format:'Web-Ex',dept:'Bldg. & Hous.',request:'time',hearingDate:'2026-04-22',
+    novs:[{no:'',type:'Condemnation – Main Structure and Garage',date:'2025-12-17',active:'',status:'',gisAppeal:'',url:''}],
+    outcome:{decision:'grant',held:'2026-04-22',attendees:'Matthew and Mark DeCaprio',permit:'2026-06-22',abate:'2026-10-22',adopt:'2026-05-06'}}
+  ]}
+const addDays=(s,n)=>{const d=parseD(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const nextWed=()=>{let s=today();for(let i=0;i<7;i++){if(dow(s)==='Wednesday')return s;s=addDays(s,1)}return s};
+const HOLDER='t'+Math.random().toString(36).slice(2,10);
+let state={floor:277,counter:{year:'26',highest:0},year:'26',chair:'Patrick Gallagher',wards:{...WARDS},hearing:{date:nextWed(),minutes:addDays(nextWed(),-14),memo:today()},cases:[]};
+let dbx=null,synced=false,syncNote='Loading…';
+const sameYear=c=>String(c.docket||'').endsWith('-'+state.year);
+const nextNum=()=>Math.max(+state.floor||1,(state.counter.year===state.year?+state.counter.highest||0:0)+1,...state.cases.filter(sameYear).map(c=>docketNum(c.docket)+1));
+const nextLabel=()=>fmtDocket(nextNum(),state.year);
+const chipUpdate=()=>{const c=$('#chip');if(c)c.textContent='Next docket '+nextLabel()+' · '+syncNote};
+function toast(m){const e=$('#toast');if(!e)return;e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.display='none'},5000)}
+const strip=c=>{const o=JSON.parse(JSON.stringify(c));delete o.county;delete o.cands;delete o.id;return o};
+const timers={},dirty=new Set();
+function later(key,fn){clearTimeout(timers[key]);timers[key]=setTimeout(async()=>{try{await fn()}catch(e){toast('Could not save: '+((e&&(e.message||e.code))||'storage error'))}finally{dirty.delete(key)}},700)}
+function queueCase(id){if(!dbx)return;dirty.add(id);later(id,()=>{const c=state.cases.find(x=>x.id===id);return c?dbx.doc('cases/'+id).set(strip(c)):null})}
+function queueConfig(){if(dbx)later('cfg',()=>dbx.doc('bbs/config').set({floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards}))}
+function queueHearing(){if(dbx)later('hear',()=>dbx.doc('bbs/hearing').set({...state.hearing}))}
+async function claimDocket(c){
+  let n=nextNum();
+  for(let i=0;i<25;i++,n++){
+    const id=fmtDocket(n,state.year),ref=dbx.doc('cases/'+id);
+    const a=await ref.acquire({holder:HOLDER,ttlMs:15000});
+    if(!a.acquired)continue;
+    const ex=await ref.get();
+    if(ex.exists&&ex.data()&&ex.data().docket)continue;
+    c.docket=id;c.id=id;await ref.set(strip(c));
+    if(!state.cases.find(x=>x.id===id))state.cases.push({...c});
+    const cur=await dbx.doc('bbs/counter').get();
+    const hi=(cur.exists&&cur.data().year===state.year)?(+cur.data().highest||0):0;
+    if(n>hi){await dbx.doc('bbs/counter').set({year:state.year,highest:n});state.counter={year:state.year,highest:n}}
+    return id;
+  }
+  throw new Error('No free docket number found');
+}
+function initStorage(){
+  try{dbx=localDb()}catch(e){dbx=null}
+  if(!dbx){syncNote='Browser storage is unavailable: changes are not saved';chipUpdate();return}
+  const calm=()=>{const a=document.activeElement,app=$('#app');return !(a&&app&&app.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))};
+  const refresh=()=>{if(!synced){synced=true;syncNote='saved in this browser';return}if(calm()&&tab!=='intake')render();else chipUpdate()};
+  dbx.collection('cases').onSnapshot(s=>{
+    state.cases=s.docs.filter(d=>d.data()&&d.data().docket).map(d=>dirty.has(d.id)&&state.cases.find(x=>x.id===d.id)||({...d.data(),id:d.id}));refresh()});
+  dbx.doc('bbs/config').onSnapshot(s=>{if(s.exists){const d=s.data();state.floor=d.floor||state.floor;state.year=d.year||state.year;state.chair=d.chair||state.chair;state.wards={...WARDS,...(d.wards||{})}}refresh()});
+  dbx.doc('bbs/hearing').onSnapshot(s=>{if(s.exists)state.hearing={...state.hearing,...s.data()};refresh()});
+  dbx.doc('bbs/counter').onSnapshot(s=>{if(s.exists)state.counter={year:s.data().year,highest:+s.data().highest||0};refresh()});
+  synced=true;syncNote='saved in this browser';
+}
+const council=n=>state.wards[n]||'';
+let tab='intake', draft=blank(), editingId=null, vnText='', lookMsg='', pick=null;
+function blank(){return{received:today(),section:'Building',extension:false,prevDocket:'',address:'',parcel:'',ward:'',occupancy:'',structure:'',inspector:'',
+  ownerName:'',ownerAddr:'',appName:'',appTitle:'',appPhone:'',appEmail:'',format:'Web-Ex',dept:'Bldg. & Hous.',request:'time',hearingDate:'',novs:[],outcome:null,county:null,cands:null}}
+
+/* ---------- ArcGIS lookup (live; falls back to demo data) ---------- */
+const LAYER='https://services3.arcgis.com/dty2kHktVXHrqO8i/arcgis/rest/services/Complaint_Violation_Notices/FeatureServer/0/query';
+const DEMO={
+ V25038964:{V_PERMIT_ID:'V25038964',ADDRESS:'3727 W 159TH ST, CLEVELAND, OH, 44111',PARCEL_NUMBER:'02523029',TYPE_OF_VIOLATION:'Interior/Exterior Maintenance',OCCUPANCY_OR_USE:'R-2 Residential - Non-transient; Apartments (Shared Egress)',DW_Ward2026:15,_issue:'2025-12-16',ACTIVE_VIOLATION:'No',RECORD_STATUS:'Closed',RECORD_STATUS_HISTORY_WITH_STATUS_DATE:'6. Non-Condemnation - BBS/BOZA Appeal (2026-03-16)'},
+ V25040728:{V_PERMIT_ID:'V25040728',ADDRESS:'3727 W 159TH ST, CLEVELAND, OH, 44111',PARCEL_NUMBER:'02523029',TYPE_OF_VIOLATION:'Exterior Maintenance',OCCUPANCY_OR_USE:'R-2 Residential - Non-transient; Apartments (Shared Egress)',DW_Ward2026:15,_issue:'2025-12-16',ACTIVE_VIOLATION:'No',RECORD_STATUS:'Closed',RECORD_STATUS_HISTORY_WITH_STATUS_DATE:'7. Non-Condemnation - BBS/BOZA Appeal (2026-03-16)'}};
+function jsonp(url){return new Promise((res,rej)=>{const cb='__cb'+Date.now()+Math.floor(Math.random()*1e4);const s=document.createElement('script');const t=setTimeout(()=>{cleanup();rej(new Error('timeout'))},12000);
+  function cleanup(){clearTimeout(t);delete window[cb];s.remove()}
+  window[cb]=d=>{cleanup();res(d)};s.onerror=()=>{cleanup();rej(new Error('blocked'))};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+async function lookup(nums){
+  const where='V_PERMIT_ID IN ('+nums.map(n=>`'${n}'`).join(',')+')';
+  const q=new URLSearchParams({where,outFields:'*',returnGeometry:'false',f:'json'}).toString();
+  try{const r=await fetch(LAYER+'?'+q);const j=await r.json();if(j.error)throw new Error('svc');return{rows:j.features.map(f=>f.attributes),live:true}}
+  catch(e){try{const j=await jsonp(LAYER+'?'+q);return{rows:(j.features||[]).map(f=>f.attributes),live:true}}
+  catch(e2){return{rows:nums.filter(n=>DEMO[n]).map(n=>DEMO[n]),live:false}}}
+}
+
+/* ---------- Cuyahoga County parcel layer: owner, mailing address, building facts ---------- */
+const COUNTY='https://gis.cuyahogacounty.gov/server/rest/services/CCFO/Parcel_Fabric_Taxparcels/FeatureServer/0/query';
+const COUNTY_FIELDS='parcel_id,parcel_owner,second_owner,par_addr_all,mail_name,mail_addr_street,mail_unit_no,mail_city,mail_state,mail_zip,last_transfer_date,grantor,grantee,tax_luc_description,zoning_code,max_res_heights,max_com_heights,com_living_units,res_styles';
+const DEMO_PARCEL=[
+ {parcel_id:'02523029',parcel_owner:'HALSTEAD-3727 W 159 LLC',par_addr_all:'3727 W 159 ST, CLEVELAND, OH, 44111',mail_name:'HALSTEAD-3727 W 159 LLC',mail_addr_street:'421  8TH  AVE',mail_unit_no:'7398',mail_city:'NEW YORK',mail_state:'NY',mail_zip:'10001',last_transfer_date:Date.UTC(2026,4,25),grantor:'AGAPE BRITTANY HALL LLC',grantee:'HALSTEAD-3727 W 159 LLC',tax_luc_description:'WALK-UP APTS 7-19 U',zoning_code:'MF-2',max_res_heights:0,max_com_heights:3,com_living_units:16},
+ {parcel_id:'11219033',parcel_owner:'HAYES, BENJAMIN J',par_addr_all:'14222 LAKE SHORE BLVD, CLEVELAND, OH, 44110',mail_name:'BENJAMIN HAYES',mail_addr_street:'14222 LAKE SHORE BLVD',mail_unit_no:'',mail_city:'CLEVELAND',mail_state:'OH',mail_zip:'44110',last_transfer_date:Date.UTC(2000,3,3),tax_luc_description:'2-FAMILY PLATTED LOT',max_res_heights:1,res_styles:'RAN'}];
+async function countyQuery(where){
+  const q=new URLSearchParams({where,outFields:COUNTY_FIELDS,returnGeometry:'false',resultRecordCount:'5',f:'json'}).toString();
+  try{const r=await fetch(COUNTY+'?'+q);const j=await r.json();if(j.error)throw new Error('svc');return{rows:j.features.map(f=>f.attributes),live:true}}
+  catch(e){try{const j=await jsonp(COUNTY+'?'+q);return{rows:(j.features||[]).map(f=>f.attributes),live:true}}
+  catch(e2){return{rows:null,live:false}}}
+}
+const addrKey=a=>{const w=String(a||'').split(',')[0].toUpperCase().trim().replace(/\b(\d+)(ST|ND|RD|TH)\b/g,'$1').replace(/[^A-Z0-9 ]/g,'').split(/\s+/).filter(Boolean);
+  if(w.length>2&&SUF[w[w.length-1]])w.pop();return w.join(' ')};
+async function parcelById(id){
+  id=String(id||'').replace(/[^0-9A-Za-z]/g,'');if(!id)return{rows:[],live:true};
+  const r=await countyQuery(`parcel_id='${id}'`);
+  return r.rows?r:{rows:DEMO_PARCEL.filter(p=>p.parcel_id===id),live:false};
+}
+async function parcelByAddress(addr){
+  const key=addrKey(addr);if(!key)return{rows:[],live:true};
+  let r=await countyQuery(`par_addr_all LIKE '${key}%'`);
+  if(r.rows&&!r.rows.length){ /* county may spell the street differently (LAKESHORE vs LAKE SHORE): retry on number + first 4 letters */
+    const w=key.split(' ');const alpha=w.slice(1).find(t=>/^[A-Z]{3,}/.test(t));
+    if(alpha) r=await countyQuery(`par_addr_all LIKE '${w[0]} ${alpha.slice(0,4)}%'`);
+  }
+  if(r.rows)return r;
+  return{rows:DEMO_PARCEL.filter(p=>addrKey(p.par_addr_all).startsWith(key)||addrKey(p.par_addr_all).startsWith(key.split(' ')[0]+' '+(key.split(' ').find((t,i)=>i&&/^[A-Z]{3,}/.test(t))||'#').slice(0,4))),live:false};
+}
+const ENT=/\b(LLC|INC|LTD|LP|LLP|CORP|CO|TRUST|TRUSTEE|BANK|ASSOC|ASSOCIATION|PROPERT|HOLDING|PARTNERS|GROUP|CHURCH|CITY|COUNTY|HOUSING|REALTY|INVEST|ESTATE)/i;
+const SMALL=new Set(['LLC','LP','LLP','INC','LTD','II','III','IV','USA','NE','NW','SE','SW','JR','SR']);
+function cleanName(n){
+  let s=String(n||'').replace(/\s+/g,' ').trim();if(!s)return'';
+  const personal=!ENT.test(s);
+  if(s.includes(',')&&personal){const [l,...f]=s.split(',');s=f.join(' ').trim()+' '+l.trim()}
+  return s.split(' ').map(t=>{const u=t.toUpperCase().replace(/[.,]/g,'');return SMALL.has(u)?u:/^[A-Z]$/.test(u)?(personal?u+'.':u):t.toLowerCase().replace(/(^|[-'(])([a-z])/g,(m,a,b)=>a+b.toUpperCase())}).join(' ');
+}
+const mailBlock=p=>{const a=[p.mail_addr_street,p.mail_unit_no].filter(x=>x&&String(x).trim()).join(' ').replace(/\s+/g,' ').trim();
+  const c=[p.mail_city,[p.mail_state,p.mail_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');return [a,c].filter(Boolean).join('\n')};
+const W=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+const storiesText=p=>{const h=Math.max(+p.max_res_heights||0,+p.max_com_heights||0);return h>=1&&h<=10?`${W[Math.round(h)]} Story [construction] Structure`:''};
+const utcDate=ms=>ms?new Date(ms).toISOString().slice(0,10):'';
+function ownerChanged(p){const d=(draft.novs||[]).map(n=>n.date).filter(Boolean).sort()[0];const t=utcDate(p.last_transfer_date);return d&&t&&t>=d?t:''}
+function applyCounty(p,force){
+  const set=(k,v)=>{if(v&&(force||!draft[k]))draft[k]=v};
+  set('parcel',p.parcel_id);set('address',p.par_addr_all);
+  if(force||!ownerChanged(p)){set('ownerName',cleanName(p.parcel_owner));set('ownerAddr',mailBlock(p))}
+  set('structure',storiesText(p));
+}
+function countyCard(){
+  const p=draft.county,cands=draft.cands;
+  if(cands){return cands.length?`<div class="nov"><div class="hd"><b>County parcels that match this address</b></div>${cands.map((c,i)=>`<div class="si" style="border:0;padding:6px 0"><b>${esc(c.parcel_id)}</b><span>${esc(street(c.par_addr_all))} · ${esc(cleanName(c.parcel_owner))}</span><button class="btn sm" data-cand="${i}">Use this parcel</button></div>`).join('')}</div>`
+    :'<div class="nov muted">No county parcel matched that address. Check the spelling, or enter the owner by hand.</div>'}
+  if(!p)return'<div class="muted">No county record loaded. Look up a violation number, or use “Find owner by address” on the Property card.</div>';
+  const ch=ownerChanged(p);
+  return `<div class="nov"><div class="hd"><b>County record · parcel ${esc(p.parcel_id)}</b></div>
+   <div><b>Owner of record:</b> ${esc(cleanName(p.parcel_owner))}${p.second_owner?' &amp; '+esc(cleanName(p.second_owner)):''}</div>
+   <div><b>Mailing address:</b> ${esc(mailBlock(p)).replace(/\n/g,', ')}</div>
+   <div class="muted" style="margin-top:4px">${[p.tax_luc_description,p.zoning_code?'zoning '+p.zoning_code:'',p.com_living_units?p.com_living_units+' living units':''].filter(Boolean).map(esc).join(' · ')}</div>
+   ${ch?`<div style="margin-top:8px"><span class="tag warn">Owner changed ${esc(longD(ch))}</span><div class="muted">Sold${p.grantor?' by '+esc(cleanName(p.grantor)):''}${p.grantee?' to '+esc(cleanName(p.grantee)):''}, after the notice date. The appellant on the form may be the previous owner, so the owner fields above were not overwritten.</div></div>`:''}
+   <div style="margin-top:8px"><button class="btn sm" data-usecounty="1">Use county owner &amp; mailing address</button></div></div>`;
+}
+const renderCounty=()=>{const e=$('#county');if(e)e.innerHTML=countyCard()};
+
+/* ---------- type-ahead for violation numbers ---------- */
+let sugSeq=0,sugTimer=null,sugItems=[],sugIdx=-1;
+const lastTok=v=>(String(v).split(/[\s,;]+/).pop()||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');
+function hideSug(){sugItems=[];sugIdx=-1;const b=$('#sug');if(b)b.hidden=true}
+function showSug(){
+  const b=$('#sug');if(!b)return;
+  if(!sugItems.length){b.hidden=true;return}
+  b.innerHTML=sugItems.map((a,i)=>`<div class="si${i===sugIdx?' on':''}" data-si="${i}"><b>${esc(a.V_PERMIT_ID)}</b><span>${esc(street(a.ADDRESS))}</span><span class="tag ${a.ACTIVE_VIOLATION==='Yes'?'ok':''}">${esc(a.TYPE_OF_VIOLATION||'')}${a.ACTIVE_VIOLATION?' · '+(a.ACTIVE_VIOLATION==='Yes'?'active':'closed'):''}</span></div>`).join('');
+  b.hidden=false;
+}
+async function suggest(tok){
+  const my=++sugSeq;
+  const q=new URLSearchParams({where:`V_PERMIT_ID LIKE '%${tok}%'`,outFields:'V_PERMIT_ID,ADDRESS,TYPE_OF_VIOLATION,ACTIVE_VIOLATION',returnGeometry:'false',orderByFields:'FILE_DATE DESC',resultRecordCount:'5',f:'json'}).toString();
+  let rows;
+  try{const r=await fetch(LAYER+'?'+q);const j=await r.json();if(j.error)throw new Error('svc');rows=j.features.map(f=>f.attributes)}
+  catch(e){try{const j=await jsonp(LAYER+'?'+q);rows=(j.features||[]).map(f=>f.attributes)}
+  catch(e2){rows=Object.values(DEMO).filter(d=>d.V_PERMIT_ID.includes(tok))}}
+  if(my!==sugSeq)return;
+  sugItems=rows.slice(0,5);sugIdx=-1;showSug();
+}
+function pickSug(i){
+  const a=sugItems[i],inp=$('#vn');if(!a||!inp)return;
+  const m=/^([\s\S]*?)([A-Za-z0-9-]*)$/.exec(inp.value);
+  inp.value=m[1]+a.V_PERMIT_ID+', ';vnText=inp.value;hideSug();inp.focus();
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='vn')return;
+  vnText=e.target.value;clearTimeout(sugTimer);sugSeq++;
+  const tok=lastTok(vnText);
+  if(tok.length<3){hideSug();return}
+  sugTimer=setTimeout(()=>suggest(tok),250);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.id!=='vn')return;
+  const open=sugItems.length&&!$('#sug').hidden;
+  if(e.key==='ArrowDown'&&open){e.preventDefault();sugIdx=(sugIdx+1)%sugItems.length;showSug()}
+  else if(e.key==='ArrowUp'&&open){e.preventDefault();sugIdx=(sugIdx<=0?sugItems.length:sugIdx)-1;showSug()}
+  else if(e.key==='Enter'){e.preventDefault();if(open&&sugIdx>=0)pickSug(sugIdx);else{hideSug();$('#lookup').click()}}
+  else if(e.key==='Escape')hideSug();
+});
+document.addEventListener('mousedown',e=>{const s=e.target.closest('.si');if(s&&s.dataset.si!==undefined){e.preventDefault();pickSug(+s.dataset.si)}else if(!e.target.closest('#sug')&&e.target.id!=='vn')hideSug()});
+
+/* ---------- text builders ---------- */
+const prop=c=>[c.occupancy,c.structure].filter(Boolean).join(', ');
+const novPhrase=c=>{const n=(c.novs||[]).filter(x=>x.type||x.date);if(!n.length)return'NOTICE OF VIOLATION(S)';
+  return'NOTICE OF VIOLATION(S) – '+n.map(x=>`${(x.type||'').toUpperCase()}${x.date?', dated '+longD(x.date):''}`).join(', AND ')};
+const reqPhrase=c=>c.extension?`requesting for additional time under ${esc(c.prevDocket||'[previous docket]')} until ${esc(c.request||'[date]')} to complete abatement of the violations`
+  :`requesting ${esc(c.request||'time')} to complete abatement of the violations`;
+const secOrder=c=>(c.extension?2:(c.section==='Building'?0:1));
+const sortCases=a=>[...a].sort((x,y)=>secOrder(x)-secOrder(y)||docketNum(x.docket)-docketNum(y.docket));
+const caseBlock=c=>`<div class="dk"><p><b>${c.extension?'Time Extension: ':''}${esc(c.section)} Docket ${esc(c.docket)}</b><br>${esc(street(c.address))}<br>WARD: ${esc(c.ward)}${council(c.ward)?' ('+esc(council(c.ward))+')':''}</p>
+ <p>${esc(c.ownerName)}, Owner of the ${esc(prop(c))}, appeals from a ${esc(novPhrase(c))}, the appellant is ${reqPhrase(c)}.</p></div>`;
+
+function agendaHTML(){
+  const H=state.hearing, list=sortCases(state.cases.filter(c=>c.hearingDate&&c.hearingDate===H.date));
+  const adopt=state.cases.filter(c=>c.outcome&&c.outcome.decision&&c.hearingDate&&c.hearingDate<H.date&&(!c.outcome.adopt||c.outcome.adopt===H.date)).sort((a,b)=>docketNum(a.docket)-docketNum(b.docket));
+  const hd=`${dow(H.date)}, ${longD(H.date)}`;
+  return `<div class="c"><h3 class="big">${esc(hd)}</h3><h3 class="big">AGENDA</h3><h3>BOARD OF BUILDING STANDARDS AND BUILDING APPEALS</h3><h3>NOTICE of PUBLIC HEARING</h3>
+  <h3>CLEVELAND CITY HALL Room 514 or via WebEx</h3><h3>9:30 a.m. Eastern Standard Time</h3><h3 class="sm">BuildingStandards@clevelandohio.gov</h3></div>
+  <p class="sm" style="margin-top:12px">Download the WebEx Desktop App or the mobile App from the WebEx website at https://www.webex.com/downloads.html/<br>Instructions to enable a browser plug-in for Chrome or Firefox can be found here: https://help.webex.com/en-us/WBX77970/How-Do-I-Enable-the-Webex-Plug-in-to-Join-aMeeting-Using-Chrome-or-Firefox<br>For instructions to join the call you can go to here: https://help.webex.com/en-us/bksp8r/Join-a-Meeting-from-the-Webex-Meetings-Desktop-Appor-Mobile-App<br>Email: cdavis@clevelandohio.gov to receive the calendar invite (This invite is for testament/witness purposes only).<br>PUBLIC HEARINGS WILL BE STREAMED LIVE ON YouTube: https://www.youtube.com/channel/UCB8ql0Jrhm_pYIR1OLY68bw/</p>
+  ${list.length?list.map(caseBlock).join(''):'<p class="empty">No cases are set for this hearing date yet (set a hearing date on the Cases tab).</p>'}
+  <p class="note">NOTE: This is a tentative Agenda and may vary both in scope and order of presentation as time permits and circumstances warrant.</p>
+  <h3 style="margin-top:26px">APPROVAL OF RESOLUTIONS</h3>
+  <table><tr><th>DOCKET/S:</th><th>OWNER</th></tr>${adopt.map(c=>`<tr><td>${esc(c.docket)}</td><td>${esc(c.ownerName)}</td></tr>`).join('')||'<tr><td colspan="2">None</td></tr>'}</table>
+  <h3 style="margin-top:22px">APPROVAL OF MINUTES</h3><h3>${esc(longD(H.minutes))}</h3>
+  <div class="brk">— memo (new page) —</div>
+  <p><b>MEMO</b></p>
+  <table><tr><td>To:</td><td>Glen Murray, CBO</td></tr><tr><td>From:</td><td>Carmella Davis, Executive Secretary<br>Board of Building Standards and Building Appeals</td></tr><tr><td>Date:</td><td>${esc(longD(H.memo))}</td></tr><tr><td>Subject:</td><td>Request for presence at the board hearing</td></tr></table>
+  <p style="margin-top:12px">The Board of Building Standards and Building Appeals requests the presence of a representative for a Public Hearing on the following Docket/s from the Department of Building and Housing, and the presence of a representative from the Division of Fire on ${esc(dow(H.date).toUpperCase())}, ${esc(longD(H.date))}, at approximately 9:30 A.M. via WebEx or at Cleveland City Hall Room 514.</p>
+  <table><tr><th>DOCKET NO.</th><th>ADDRESS</th><th>INSPECTOR/S</th></tr>${list.map(c=>`<tr><td>${esc(c.docket)}</td><td>${esc(memoAddr(c.address))}</td><td>${esc(c.inspector)}</td></tr>`).join('')}</table>`;
+}
+
+function resolutionHTML(c){
+  const o=c.outcome||{}; const addr=street(c.address);
+  const lines=[c.ownerName,...String(c.ownerAddr||'').split('\n')].filter(Boolean);
+  const mail=lines.map((l,i)=>i<2?`<b>${esc(l)}</b>`:esc(l)).join('<br>');   /* sample: name + street line bold, city line regular */
+  const rem='; the property is <b>REMANDED</b> to the Department of Building and Housing for supervision and any further action.';
+  let dec='[choose a decision]';
+  if(o.decision==='grant'){
+    const p=o.permit?`until ${esc(longD(o.permit))}, to pull all permits and `:'';
+    dec=`a motion is in order at this time <b>GRANT the Appellant ${p}until ${esc(longD(o.abate)||'[date]')} to complete abatement</b>${rem}`;
+  }else if(o.decision==='deny') dec=`a motion is in order at this time <b>DENY the Appellant's request for additional time to complete abatement</b>${rem}`;
+  else if(o.decision==='closed') dec=`a motion is in order at this time <b>FIND the Notice of Violation CLOSED</b>${rem}`;
+  const nv=(c.novs||[]).filter(x=>x.type||x.date);
+  const novTxt=nv.length?nv.map((x,i)=>`${i===0?'<b>NOTICE OF VIOLATION – '+esc((x.type||'').toUpperCase())+'</b>':'<b>'+esc((x.type||'').toUpperCase())+'</b>'}${x.date?' dated '+esc(longD(x.date)):''}`).join(' AND '):'<b>NOTICE OF VIOLATION</b>';
+  return `<p>${esc(longD(o.adopt)||'[adoption date]')}</p><p>${mail}</p>
+  <p>Re: <b>RESOLUTION</b>: Docket ${esc(c.docket)}; <b>${esc(addr)}</b></p>
+  <p><b>WHEREAS ${esc(c.ownerName)},</b> Owner of the ${esc(prop(c))}, located on the premises known as <b>${esc(addr)},</b> appeals from a ${novTxt}, of the Director of the Department of Building and Housing, requiring compliance with the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).</p>
+  <p><b>WHEREAS</b>, the Board of Building Standards and Building Appeals held a hybrid hearing on <b>${esc(dow(o.held))} ${esc(longD(o.held).toUpperCase())},</b> in Room 514 and by way of Webex, <b>${esc(o.attendees||c.ownerName)},</b> and the Department of Building and Housing were afforded the opportunity to discuss all the points at issue and,</p>
+  <p><b>BE IT RESOLVED,</b> ${dec}</p>
+  <p>Further, you have a right to appeal this Resolution if your case involved a decision of the Ohio Building Code, pursuant to Section 3781.19 of the Revised Code; you may appeal within thirty (30) days from the date of this adopted Resolution to the Ohio Board of Appeals for a De Novo hearing before that Board. In all cases pursuant to section 3781.031 of the Ohio Revised Code, you may appeal directly to the Court of Common Pleas within thirty (30) days from the date of this adopted Resolution.</p>
+  <p>Approved and Adopted by the Board of Building Standards and Building Appeals on ${esc(dow(o.adopt))}, <b>${esc(longD(o.adopt)||'[date]')}</b>, subject to the Codified Ordinances of the City of Cleveland and/or the Ohio Building Code (OBC).</p>
+  <p style="margin-top:46px;text-align:center">${esc(state.chair)}, Chairman</p>
+  <p class="c sm" style="margin-top:40px;border-top:1px solid #999;padding-top:6px">601 Lakeside Ave. E. | Room 516 | Cleveland, OH 44114 | T: 216-664-2418 | clevelandohio.gov</p>`;
+}
+
+/* ---------- Word (.docx) export ---------- */
+const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function runsXml(node,bold,sz){
+  let o='';
+  node.childNodes.forEach(n=>{
+    if(n.nodeType===3){if(n.textContent)o+=`<w:r><w:rPr>${bold?'<w:b/>':''}${sz?`<w:sz w:val="${sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${X(n.textContent)}</w:t></w:r>`}
+    else if(n.nodeType===1){if(n.tagName==='BR')o+='<w:r><w:br/></w:r>';else o+=runsXml(n,bold||/^(B|STRONG|H3|TH)$/.test(n.tagName),sz)}
+  });return o;
+}
+const paraXml=(node,o={})=>`<w:p><w:pPr><w:spacing w:after="${o.after==null?160:o.after}"/>${o.center?'<w:jc w:val="center"/>':''}</w:pPr>${runsXml(node,o.bold,o.sz)}</w:p>`;
+function tableXml(t){
+  const rows=[...t.querySelectorAll('tr')],cols=Math.max(1,...rows.map(r=>r.children.length)),w=Math.floor(9360/cols);
+  return `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/></w:tblPr><w:tblGrid>${'<w:gridCol w:w="'+w+'"/>'.repeat(cols)}</w:tblGrid>`+rows.map(r=>`<w:tr>${[...r.children].map(c=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${paraXml(c,{after:40,sz:22})}</w:tc>`).join('')}</w:tr>`).join('')+'</w:tbl><w:p/>';
+}
+function blockXml(el){
+  if(el.nodeType!==1)return '';
+  if(el.classList.contains('brk'))return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  if(el.classList.contains('empty'))return '';
+  if(el.tagName==='DIV')return [...el.children].map(blockXml).join('');
+  if(el.tagName==='TABLE')return tableXml(el);
+  if(el.tagName==='H3')return paraXml(el,{center:true,bold:true,after:40,sz:el.classList.contains('big')?28:24});
+  const center=el.classList.contains('c')||(el.style&&el.style.textAlign==='center');
+  return paraXml(el,{center,sz:el.classList.contains('sm')||el.classList.contains('note')?18:22});
+}
+async function buildDocx(html){
+  const root=new DOMParser().parseFromString('<body>'+html+'</body>','text/html').body;
+  const body=[...root.children].map(blockXml).join('');
+  const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('word/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Century Gothic" w:hAnsi="Century Gothic" w:cs="Century Gothic"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`);
+  z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function saveBlob(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function downloadDoc(name,html){
+  if(typeof JSZip==='undefined'){toast('The Word export library did not load. Check the connection and reload.');return}
+  try{saveBlob(name.replace(/[\\/:*?"<>|]+/g,' ')+'.docx',await buildDocx(html))}
+  catch(e){toast('Could not build the file ('+((e&&(e.code||e.message))||'error')+').')}
+}
+
+/* ---------- views ---------- */
+const TABS=[['intake','Intake'],['cases','Cases'],['agenda','Agenda'],['resolution','Resolutions'],['settings','Settings']];
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  chipUpdate();
+  ({intake:viewIntake,cases:viewCases,agenda:viewAgenda,resolution:viewResolution,settings:viewSettings})[tab]();
+}
+const F=(label,key,type='text',extra='')=>`<label>${label}</label><input data-f="${key}" type="${type}" value="${esc(draft[key])}" ${extra}>`;
+
+function novCard(n,i){
+  const d=dayDiff(n.date,draft.received); let chk='';
+  if(n.date&&draft.received){chk=d>30?`<span class="tag bad">Filed ${d} days after issue — past 30 days</span>`:d<0?`<span class="tag warn">Received before issue date?</span>`:`<span class="tag ok">Filed ${d} days after issue — within 30 days</span>`}
+  const gis=n.status?`<span class="tag ${n.active==='Yes'?'ok':''}">GIS: ${esc(n.status)}${n.active?' · active '+esc(n.active):''}</span>`:'';
+  const ga=n.gisAppeal&&n.gisAppeal!==draft.received?`<div class="muted">GIS shows “BBS/BOZA Appeal” on ${esc(longD(n.gisAppeal))}; the 30-day check above uses the received date entered here.</div>`:'';
+  const acc=n.url?` <a href="${esc(n.url)}" target="_blank" rel="noopener" class="muted">Accela ↗</a>`:'';
+  return `<div class="nov"><div class="hd"><b>${n.no?esc(n.no):'Manual entry'}</b>${acc}${gis}${chk}<button class="btn sm dng" style="margin-left:auto" data-delnov="${i}">Remove</button></div>
+   <div class="two"><div><label>Violation number</label><input data-n="${i}.no" value="${esc(n.no)}"></div><div><label>Issue date</label><input type="date" data-n="${i}.date" value="${esc(n.date)}"></div></div>
+   <label>Type of violation</label><input data-n="${i}.type" value="${esc(n.type)}">${ga}</div>`;
+}
+const renderNovs=()=>{$('#novs').innerHTML=draft.novs.map(novCard).join('')||'<div class="muted">No violations added yet.</div>'};
+
+function viewIntake(){
+  const wardOpts=Object.keys(WARDS).map(w=>`<option value="${w}" ${String(draft.ward)===w?'selected':''}>${w}${council(w)?' — '+esc(council(w)):''}</option>`).join('');
+  const presets=['time','sixty (60) days','ninety (90) days','one hundred and twenty (120) days','six (6) months','nine (9) months','one (1) year'];
+  $('#app').innerHTML=`<div class="grid">
+  <section class="card"><h2>1 · Violation numbers</h2>
+   <div class="row"><div style="position:relative;flex:1"><input id="vn" autocomplete="off" placeholder="Start typing, e.g. V25038964" value="${esc(vnText)}"><div id="sug" class="sug" hidden></div></div><button class="btn pri" id="lookup">Look up</button></div>
+   <div class="muted" id="lookmsg">${esc(lookMsg)||'Type a violation number (3+ characters) and pick from the suggestions. Separate several numbers with commas. Results pre-fill the form and stay editable.'}</div>
+   <div id="novs"></div><button class="btn sm" id="addnov" style="margin-top:10px">+ Add violation manually</button></section>
+  <section class="card"><h2>2 · Property</h2>
+   ${F('Received date (stamp on form)','received','date')}
+   ${F('Property address','address')}
+   <button class="btn sm" id="findparcel" style="margin-top:6px">Find owner by address</button>
+   <label>Ward</label><select data-f="ward"><option value="">—</option>${wardOpts}</select>
+   ${F('Occupancy / use (from GIS)','occupancy')}
+   ${F('Structure description (from NOV, e.g. “Two Story Frame Property”)','structure')}
+   ${F('Inspector','inspector')}</section>
+  <section class="card"><h2>3 · Owner &amp; applicant</h2>
+   <div id="county">${countyCard()}</div>
+   ${F('Owner name (as it should print)','ownerName')}
+   <label>Owner mailing address</label><textarea data-f="ownerAddr">${esc(draft.ownerAddr)}</textarea>
+   <div class="two"><div>${F('Applicant name','appName')}</div><div>${F('Title','appTitle')}</div></div>
+   <div class="two"><div>${F('Phone','appPhone')}</div><div>${F('Email','appEmail')}</div></div></section>
+  <section class="card"><h2>4 · Appeal</h2>
+   <div class="two"><div><label>Section</label><select data-f="section"><option ${draft.section==='Building'?'selected':''}>Building</option><option ${draft.section==='Housing'?'selected':''}>Housing</option></select></div>
+   <div><label>Hearing format</label><select data-f="format"><option ${draft.format==='Web-Ex'?'selected':''}>Web-Ex</option><option ${draft.format==='In-Person'?'selected':''}>In-Person</option></select></div></div>
+   <label><input type="checkbox" data-f="extension" ${draft.extension?'checked':''} style="width:auto"> Time extension request</label>
+   ${draft.extension?F('Previous docket number','prevDocket'):''}
+   <label>${draft.extension?'Extended until (e.g. February 2027)':'Time requested'}</label>
+   ${draft.extension?`<input data-f="request" value="${esc(draft.request)}">`:`<select id="preset">${presets.map(p=>`<option ${draft.request===p?'selected':''}>${p}</option>`).join('')}<option value="__c" ${presets.includes(draft.request)?'':'selected'}>Other…</option></select>${presets.includes(draft.request)?'':`<input data-f="request" value="${esc(draft.request)}" style="margin-top:6px">`}`}
+   ${F('Hearing date (optional now)','hearingDate','date')}</section></div>
+  <div class="bar"><div class="nx">${editingId?'Editing <b>'+esc(draft.docket||'')+'</b>':'Next docket: <b>'+nextLabel()+'</b> (assigned on save)'}</div>
+   <button class="btn" id="clear">Clear</button><button class="btn pri" id="save">${editingId?'Save changes':'Save case & assign docket'}</button></div>`;
+  renderNovs();
+}
+
+let fltText='',collapsed={};
+function groupCases(){
+  const g={};state.cases.forEach(c=>{const k=c.hearingDate||'';(g[k]=g[k]||[]).push(c)});
+  const keys=Object.keys(g),t=today();
+  const un=keys.filter(k=>!k),up=keys.filter(k=>k&&k>=t).sort(),past=keys.filter(k=>k&&k<t).sort().reverse();
+  return [...un,...up,...past].map(k=>[k,sortCases(g[k])]);
+}
+function caseRow(c,k){
+  return `<tr data-g="${k}" data-q="${esc((c.docket+' '+c.address+' '+c.ownerName).toLowerCase())}">
+   <td><b>${esc(c.docket)}</b><div class="muted" style="margin:0">${esc(c.section)}${c.extension?' · extension':''}</div></td><td>${esc(street(c.address))}</td><td>${esc(c.ownerName)}</td>
+   <td>${(c.novs||[]).map(n=>esc(n.no||n.type)).join('<br>')}</td>
+   <td><input type="date" data-hd="${c.id}" value="${esc(c.hearingDate)}"></td>
+   <td>${c.outcome&&c.outcome.decision?`<span class="tag ok">${({grant:'Granted',deny:'Denied',closed:'NOV closed'})[c.outcome.decision]}</span>`:'<span class="tag">Pending</span>'}</td>
+   <td style="white-space:nowrap"><button class="btn sm" data-edit="${c.id}">Edit</button> <button class="btn sm" data-res="${c.id}">Resolution</button> <button class="btn sm dng" data-del="${c.id}">Delete</button></td></tr>`;
+}
+function applyFilter(){
+  const q=fltText.toLowerCase();
+  document.querySelectorAll('#tb tr.grp').forEach(h=>{
+    const k=h.dataset.gh;let any=false;
+    document.querySelectorAll(`#tb tr[data-g="${k}"]`).forEach(r=>{const m=!q||r.dataset.q.includes(q);if(m)any=true;r.style.display=(m&&!collapsed[k])?'':'none'});
+    h.style.display=any||!q?'':'none';
+  });
+}
+function viewCases(){
+  const groups=groupCases(),t=today();
+  $('#app').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><input id="flt" placeholder="Filter by docket, address or owner" style="max-width:340px" value="${esc(fltText)}"><span class="muted" style="flex:0 0 auto">${state.cases.length} case(s) · ${groups.filter(g=>g[0]).length} hearing date(s)</span></div>
+  <table><thead><tr><th>Docket</th><th>Address</th><th>Owner</th><th>Violations</th><th>Hearing date</th><th>Status</th><th></th></tr></thead><tbody id="tb">${groups.map(([k,list])=>{
+    const label=k?`${dow(k)}, ${longD(k)}`:'Not yet scheduled';
+    const tag=!k?'<span class="tag warn">needs a hearing date</span>':k>=t?'<span class="tag ok">upcoming</span>':'<span class="tag">past</span>';
+    return `<tr class="grp" data-gh="${k}"><td colspan="7"><span>${collapsed[k]?'▸':'▾'}</span> ${esc(label)} &nbsp;<span class="muted" style="margin:0">${list.length} case${list.length===1?'':'s'}</span> ${tag}${k?` <button class="btn sm" style="float:right" data-agenda="${k}">Open agenda</button>`:''}</td></tr>`+list.map(c=>caseRow(c,k)).join('');
+  }).join('')||'<tr><td colspan="7" class="empty">No cases yet.</td></tr>'}</tbody></table>`;
+  applyFilter();
+}
+
+function viewAgenda(){
+  const H=state.hearing;
+  $('#app').innerHTML=`<div class="split"><div class="card noprint"><h2>Hearing</h2>
+   <label>Hearing date (Wednesday)</label><input type="date" data-h="date" value="${esc(H.date)}">
+   <label>Minutes to approve (previous hearing)</label><input type="date" data-h="minutes" value="${esc(H.minutes)}">
+   <label>Memo date</label><input type="date" data-h="memo" value="${esc(H.memo)}">
+   <p class="muted">Cases appear here when their hearing date matches. “Approval of Resolutions” lists cases already heard whose resolution is not yet adopted.</p>
+   <div class="row" style="margin-top:12px"><button class="btn pri" id="dlag">Download Word</button><button class="btn" id="print">Print</button></div></div>
+   <div><div class="paper bordered" id="prev">${agendaHTML()}</div></div></div>`;
+}
+
+function viewResolution(){
+  const cs=[...state.cases].sort((a,b)=>docketNum(b.docket)-docketNum(a.docket));
+  if(!cs.length){$('#app').innerHTML='<div class="empty">Add a case first.</div>';return}
+  if(!pick||!state.cases.find(c=>c.id===pick)) pick=cs[0].id;
+  const c=state.cases.find(x=>x.id===pick); c.outcome=c.outcome||{decision:'',held:c.hearingDate||'',attendees:'',permit:'',abate:'',adopt:''};
+  const o=c.outcome;
+  $('#app').innerHTML=`<div class="split"><div class="card noprint"><h2>Outcome</h2>
+   <label>Case</label><select id="pick">${cs.map(x=>`<option value="${x.id}" ${x.id===pick?'selected':''}>${esc(x.docket)} — ${esc(street(x.address))}</option>`).join('')}</select>
+   <label>Decision</label><select data-o="decision"><option value="">—</option><option value="grant" ${o.decision==='grant'?'selected':''}>Grant time + remand</option><option value="deny" ${o.decision==='deny'?'selected':''}>Deny + remand</option><option value="closed" ${o.decision==='closed'?'selected':''}>Find NOV closed + remand</option></select>
+   <label>Hearing held on</label><input type="date" data-o="held" value="${esc(o.held)}">
+   <label>Who appeared (as it should read)</label><input data-o="attendees" value="${esc(o.attendees)}" placeholder="Matthew and Mark DeCaprio">
+   <div class="two"><div><label>Pull permits by</label><input type="date" data-o="permit" value="${esc(o.permit)}"></div><div><label>Complete abatement by</label><input type="date" data-o="abate" value="${esc(o.abate)}"></div></div>
+   <label>Resolution adopted on (next hearing)</label><input type="date" data-o="adopt" value="${esc(o.adopt)}">
+   <p class="muted">Deny / closed wording is a placeholder until confirmed against past resolutions. The vote record (3 affirmative votes) is not on the resolution yet.</p>
+   <div class="row" style="margin-top:12px"><button class="btn pri" id="dlres">Download Word</button><button class="btn" id="print">Print</button></div></div>
+   <div><div class="paper" id="prev">${resolutionHTML(c)}</div></div></div>`;
+}
+
+function viewSettings(){
+  $('#app').innerHTML=`<div class="grid"><section class="card"><h2>Docket counter</h2>
+   <div class="two"><div><label>Start numbering at</label><input type="number" data-s="floor" value="${state.floor}"></div><div><label>Year (YY)</label><input data-s="year" value="${esc(state.year)}"></div></div>
+   <p class="muted">Next docket will be <b>${nextLabel()}</b>. The counter never goes below this number and never reuses a number already saved here. Seeded at 277 because the November 18 memo ends at A-276-26: confirm the real last number.</p>
+   <label>Chairman (prints on resolutions)</label><input data-s="chair" value="${esc(state.chair)}">
+   <div style="margin-top:16px"><button class="btn" id="demo">Load two demo cases (A-004-26, A-005-26)</button></div></section>
+   <section class="card"><h2>Backup</h2>
+   <p class="muted" style="margin-top:0">Everything on this Desk is saved in this browser. Export a backup to keep a copy or to move the cases to another computer; importing replaces what is here.</p>
+   <div class="row" style="margin-top:10px"><button class="btn" id="export">Export backup</button><button class="btn" id="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></section>
+   <section class="card"><h2>Council members by ward</h2>${Object.keys(WARDS).map(w=>`<div class="row" style="margin-top:6px"><span style="flex:0 0 52px">Ward ${w}</span><input data-w="${w}" value="${esc(state.wards[w])}" placeholder="${w==='15'?'name needed':''}"></div>`).join('')}</section></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const gh=e.target.closest('tr.grp');
+  if(gh&&!e.target.closest('button')){collapsed[gh.dataset.gh]=!collapsed[gh.dataset.gh];viewCases();return}
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.agenda){state.hearing.date=t.dataset.agenda;queueHearing();tab='agenda';render();return}
+  if(t.dataset.tab){tab=t.dataset.tab;render();return}
+  if(t.id==='lookup'){
+    const nums=[...new Set(($('#vn').value||'').toUpperCase().split(/[\s,;]+/).filter(s=>/^[A-Z0-9-]+$/.test(s)))]; vnText=$('#vn').value;
+    if(!nums.length){lookMsg='Enter at least one violation number.';$('#lookmsg').textContent=lookMsg;return}
+    $('#lookmsg').textContent='Looking up…'; const r=await lookup(nums);
+    const miss=nums.filter(n=>!r.rows.find(x=>x.V_PERMIT_ID===n));
+    r.rows.forEach(a=>{
+      const issue=a._issue||epochToDate(a.ISSUE_DATE); const hist=String(a.RECORD_STATUS_HISTORY_WITH_STATUS_DATE||''); const m=/BBS\/BOZA Appeal\s*\((\d{4}-\d{2}-\d{2})\)/.exec(hist);
+      if(!draft.novs.find(n=>n.no===a.V_PERMIT_ID)) draft.novs.push({no:a.V_PERMIT_ID,type:a.TYPE_OF_VIOLATION||'',date:issue,active:a.ACTIVE_VIOLATION||'',status:a.RECORD_STATUS||'',gisAppeal:m?m[1]:'',url:a.ACCELA_CITIZEN_ACCESS_URL||''});
+      if(!draft.address&&a.ADDRESS) draft.address=a.ADDRESS;
+      if(!draft.parcel&&a.PARCEL_NUMBER) draft.parcel=a.PARCEL_NUMBER;
+      if(!draft.occupancy&&a.OCCUPANCY_OR_USE) draft.occupancy=a.OCCUPANCY_OR_USE;
+      if(!draft.ward&&a.DW_Ward2026) draft.ward=String(a.DW_Ward2026);
+    });
+    let cmsg='';
+    if(draft.parcel&&(!draft.county||draft.county.parcel_id!==draft.parcel)){
+      const pr=await parcelById(draft.parcel);
+      if(pr.rows[0]){draft.county=pr.rows[0];applyCounty(pr.rows[0],false);cmsg=pr.live?' County owner record loaded.':' The county lookup could not be reached; showing demo parcel data.'}
+      else cmsg=' No county record found for parcel '+draft.parcel+'.';
+    }
+    lookMsg=(r.rows.length?`Found ${r.rows.length} of ${nums.length}${r.live?'':' — the city GIS could not be reached, so only the demo numbers filled in; enter the rest by hand'}.`:(r.live?'No matching violation numbers.':'The city GIS could not be reached — enter the details by hand.'))+(miss.length&&r.rows.length?' Not found: '+miss.join(', ')+'.':'')+cmsg;
+    viewIntake(); return}
+  if(t.id==='findparcel'){
+    if(!draft.address){toast('Enter a property address first.');return}
+    t.textContent='Searching…';const r=await parcelByAddress(draft.address);
+    draft.cands=r.rows;renderCounty();t.textContent=r.live?'Find owner by address':'Find owner by address (county unreachable: demo data only)';return}
+  if(t.dataset.cand!==undefined){const p=draft.cands[+t.dataset.cand];draft.county=p;draft.cands=null;applyCounty(p,false);viewIntake();return}
+  if(t.dataset.usecounty){applyCounty(draft.county,true);viewIntake();return}
+  if(t.id==='addnov'){draft.novs.push({no:'',type:'',date:'',active:'',status:'',gisAppeal:'',url:''});renderNovs();return}
+  if(t.dataset.delnov!==undefined){draft.novs.splice(+t.dataset.delnov,1);renderNovs();return}
+  if(t.id==='clear'){draft=blank();editingId=null;vnText='';lookMsg='';viewIntake();render();return}
+  if(t.id==='save'){
+    if(!draft.address||!draft.ownerName){toast('Address and owner name are required.');return}
+    if(!dbx){toast('Browser storage is not available, so nothing can be saved.');return}
+    t.disabled=true;
+    try{
+      if(editingId){const i=state.cases.findIndex(x=>x.id===editingId);const c={...(i>=0?state.cases[i]:{}),...JSON.parse(JSON.stringify(draft)),id:editingId};if(i>=0)state.cases[i]=c;else state.cases.push(c);await dbx.doc('cases/'+editingId).set(strip(c));lookMsg='Saved.';toast('Saved '+editingId)}
+      else{const id=await claimDocket(JSON.parse(JSON.stringify(draft)));lookMsg='Saved as '+id+'.';toast('Saved as '+id)}
+      draft=blank();editingId=null;vnText='';tab='cases';render();
+    }catch(e){toast('Could not save: '+((e&&(e.message||e.code))||e));t.disabled=false}
+    return}
+  if(t.dataset.edit){const c=state.cases.find(x=>x.id===t.dataset.edit);draft=JSON.parse(JSON.stringify(c));editingId=c.id;vnText=(c.novs||[]).map(n=>n.no).filter(Boolean).join(', ');lookMsg='';tab='intake';render();return}
+  if(t.dataset.res){pick=t.dataset.res;tab='resolution';render();return}
+  if(t.dataset.del){
+    if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Confirm delete';setTimeout(()=>{if(t.isConnected){t.dataset.armed='';t.textContent='Delete'}},4000);return}
+    if(!dbx){toast('Browser storage is not available.');return}
+    try{await dbx.doc('cases/'+t.dataset.del).delete();state.cases=state.cases.filter(c=>c.id!==t.dataset.del);toast('Case deleted. Its docket number will not be reused.');render()}catch(e){toast('Could not delete: '+((e&&(e.message||e.code))||e))}
+    return}
+  if(t.id==='print'){window.print();return}
+  if(t.id==='dlag'){downloadDoc('Agenda '+state.hearing.date,$('#prev').innerHTML);return}
+  if(t.id==='dlres'){const c=state.cases.find(x=>x.id===pick);downloadDoc('Resolution '+c.docket,$('#prev').innerHTML);return}
+  if(t.id==='demo'){
+    if(!dbx){toast('Browser storage is not available.');return}
+    try{for(const c of demoCases(state.hearing.date)){if(!state.cases.find(x=>x.id===c.id)){await dbx.doc('cases/'+c.id).set(strip(c));if(!state.cases.find(x=>x.id===c.id))state.cases.push({...c})}}toast('Demo cases loaded.');render()}catch(e){toast('Could not load demo cases: '+((e&&(e.message||e.code))||e))}
+    return}
+  if(t.id==='export'){
+    if(!dbx)return;
+    saveBlob(`BBS Desk backup ${today()}.json`,new Blob([JSON.stringify({app:'bbs-desk',version:1,exported:new Date().toISOString(),data:dbx.dump()},null,2)],{type:'application/json'}));return}
+  if(t.id==='import'){$('#importFile').click();return}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='importFile')return;
+  const f=e.target.files[0];e.target.value='';if(!f||!dbx)return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(!j||j.app!=='bbs-desk'||typeof j.data!=='object')throw new Error('not a BBS Desk backup');
+    const n=Object.keys(j.data).filter(k=>k.startsWith('cases/')).length;
+    if(!confirm(`Replace everything on this Desk with the backup from ${j.exported?new Date(j.exported).toLocaleString():'the file'} (${n} case${n===1?'':'s'})?`))return;
+    dbx.load(j.data);toast(`Backup imported: ${n} case${n===1?'':'s'}.`);render();
+  }catch(err){toast('Could not import: '+(err.message||err))}
+});
+function onEdit(e){
+  const el=e.target;
+  if(el.dataset.f!==undefined){
+    draft[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;
+    if(el.type==='checkbox'||el.dataset.f==='received'||el.dataset.f==='section'){if(el.dataset.f==='extension')draft.request=el.checked?'':'time';viewIntake()}
+    return}
+  if(el.dataset.n){const [i,k]=el.dataset.n.split('.');draft.novs[+i][k]=el.value;if(k==='date')renderNovs();return}
+  if(el.id==='preset'){draft.request=el.value==='__c'?'':el.value;viewIntake();return}
+  if(el.dataset.hd){const c=state.cases.find(x=>x.id===el.dataset.hd);c.hearingDate=el.value;queueCase(c.id);if(e.type==='change')viewCases();return}
+  if(el.dataset.h){state.hearing[el.dataset.h]=el.value;queueHearing();$('#prev').innerHTML=agendaHTML();return}
+  if(el.id==='pick'){pick=el.value;viewResolution();return}
+  if(el.dataset.o){const c=state.cases.find(x=>x.id===pick);c.outcome[el.dataset.o]=el.value;queueCase(c.id);$('#prev').innerHTML=resolutionHTML(c);return}
+  if(el.dataset.s){state[el.dataset.s]=el.dataset.s==='floor'?(+el.value||1):el.value;queueConfig();chipUpdate();return}
+  if(el.dataset.w){state.wards[el.dataset.w]=el.value;queueConfig();return}
+  if(el.id==='flt'){fltText=el.value;applyFilter()}
+}
+document.addEventListener('input',e=>{if(e.target.type!=='checkbox'&&e.target.id!=='preset'&&e.target.tagName!=='SELECT')onEdit(e)});
+document.addEventListener('change',e=>{if(e.target.id!=='importFile'&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'||e.target.type==='date'))onEdit(e)});
+initStorage();
+render();
+</script>
+</body>
+</html>
