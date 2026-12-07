@@ -26,6 +26,10 @@ tr.qrow{cursor:pointer}
 .dash-note{font-size:.72rem;color:var(--soft);margin:-6px 0 14px}
 .qerr{background:#fbe8e8;color:#a12626;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.82rem}
 .tab-btn .tab-icon{margin-right:2px}
+.cpy{border:0;background:none;cursor:pointer;color:var(--muted,#a0aec0);font-size:.85em;padding:1px 4px;margin-left:2px;border-radius:6px;vertical-align:middle;line-height:1}
+.cpy:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.cpy.done{color:#17703f}
+.nowrap{white-space:nowrap}
 .auth-gate{background:var(--hdr)!important}.auth-btn{background:var(--hdr)!important}.auth-brand .brand-logo rect{fill:var(--accent)!important;fill-opacity:1!important}.auth-card input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)!important}.loader-ring{border-color:color-mix(in srgb,var(--accent) 15%,transparent)!important;border-top-color:var(--accent)!important}
 .card{border:0;border-radius:var(--radius);box-shadow:var(--shadow-out)}
 .bbs-work table{border-radius:var(--radius-sm)}
@@ -130,6 +134,12 @@ tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const copyBtn=t=>t?`<button type="button" class="cpy noprint" data-copy="${esc(t)}" title="Copy ${esc(t)}" aria-label="Copy ${esc(t)}">⧉</button>`:'';
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}
+  catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}
+}
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const parseD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
@@ -773,7 +783,7 @@ function dashMain(){
   <p class="dash-note" style="padding:0 18px">Accela uses one status for BBS and BOZA appeals, so a zoning appeal can show up here.${stale&&qf.age==='recent'?` ${stale} older notices still carry the appeal status in Accela; see “More than 12 months ago”.`:''} Click a row for its full status history.</p>
   <div style="overflow:auto"><table><thead><tr>${th('id','Notice')}${th('addr','Address')}${th('ward','Ward')}${th('type','Violation')}${th('appeal','Appeal logged')}${th('days',qf.scope==='open'?'Days in appeal':'Days to next step')}${th('status','Status now')}${th('dock','Docket')}<th></th></tr></thead>
   <tbody>${rows.slice(0,400).map(r=>{const d=qDocket(r.id),o=qOpen.has(r.id);
-    return `<tr class="qrow" data-qid="${esc(r.id)}"><td class="primary">${esc(r.id)}${r.condemn?' <span class="tag bad" title="Condemnation track">C</span>':''}</td><td>${esc(street(r.addr))}</td><td>${esc(r.ward)}</td><td>${esc(r.type)}</td><td>${esc(r.appeal?longD(r.appeal):'—')}</td>
+    return `<tr class="qrow" data-qid="${esc(r.id)}"><td class="primary nowrap">${esc(r.id)}${copyBtn(r.id)}${r.condemn?' <span class="tag bad" title="Condemnation track">C</span>':''}</td><td>${esc(street(r.addr))}</td><td>${esc(r.ward)}</td><td>${esc(r.type)}</td><td>${esc(r.appeal?longD(r.appeal):'—')}</td>
     <td><span class="qdays ${r.days>=Q_WAIT2?'w2':r.days>=Q_WAIT1?'w1':''}">${r.days==null?'—':r.days}</span></td><td>${esc(r.status)}</td>
     <td>${d?`<b>${esc(d.docket)}</b>`:'<span class="muted" style="margin:0">—</span>'}</td>
     <td style="text-align:right">${d?`<button class="qbtn ok" data-opencase="${esc(d.id)}">Open case</button>`:`<button class="qbtn" data-startcase="${esc(r.id)}">Start case →</button>`}</td></tr>
@@ -814,7 +824,7 @@ function novCard(n,i){
   const gis=n.status?`<span class="tag ${n.active==='Yes'?'ok':''}">GIS: ${esc(n.status)}${n.active?' · active '+esc(n.active):''}</span>`:'';
   const ga=n.gisAppeal&&n.gisAppeal!==draft.received?`<div class="muted">GIS shows “BBS/BOZA Appeal” on ${esc(longD(n.gisAppeal))}; the 30-day check above uses the received date entered here.</div>`:'';
   const acc=n.url?` <a href="${esc(n.url)}" target="_blank" rel="noopener" class="muted">Accela ↗</a>`:'';
-  return `<div class="nov"><div class="hd"><b>${n.no?esc(n.no):'Manual entry'}</b>${acc}${gis}${chk}<button class="btn sm dng" style="margin-left:auto" data-delnov="${i}">Remove</button></div>
+  return `<div class="nov"><div class="hd"><b>${n.no?esc(n.no):'Manual entry'}</b>${copyBtn(n.no)}${acc}${gis}${chk}<button class="btn sm dng" style="margin-left:auto" data-delnov="${i}">Remove</button></div>
    <div class="two"><div><label>Violation number</label><input data-n="${i}.no" value="${esc(n.no)}"></div><div><label>Issue date</label><input type="date" data-n="${i}.date" value="${esc(n.date)}"></div></div>
    <label>Type of violation</label><input data-n="${i}.type" value="${esc(n.type)}">${ga}</div>`;
 }
@@ -866,7 +876,7 @@ function groupCases(){
 function caseRow(c,k){
   return `<tr data-g="${k}" data-q="${esc((c.docket+' '+c.address+' '+c.ownerName).toLowerCase())}">
    <td><b>${esc(c.docket)}</b><div class="muted" style="margin:0">${esc(c.section)}${c.extension?' · extension':''}</div></td><td>${esc(street(c.address))}</td><td>${esc(c.ownerName)}</td>
-   <td>${(c.novs||[]).map(n=>esc(n.no||n.type)).join('<br>')}</td>
+   <td>${(c.novs||[]).map(n=>`<span class="nowrap">${esc(n.no||n.type)}${copyBtn(n.no)}</span>`).join('<br>')}</td>
    <td>${hearingSelect(`data-hd="${c.id}"`,c.hearingDate,{counts:true})}</td>
    <td>${c.outcome&&c.outcome.decision?`<span class="tag ok">${({grant:'Granted',deny:'Denied',closed:'NOV closed'})[c.outcome.decision]}</span>`:'<span class="tag">Pending</span>'}</td>
    <td style="white-space:nowrap"><button class="btn sm" data-edit="${c.id}">Edit</button> <button class="btn sm" data-res="${c.id}">Resolution</button> <button class="btn sm dng" data-del="${c.id}">Delete</button></td></tr>`;
@@ -943,6 +953,10 @@ function viewSettings(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
+  const cp=e.target.closest('[data-copy]');
+  if(cp){e.preventDefault();e.stopPropagation();const ok=await copyText(cp.dataset.copy);
+    toast(ok?`Copied ${cp.dataset.copy}`:'Could not copy. Select the number and press Ctrl+C.');
+    if(ok){cp.classList.add('done');cp.textContent='✓';setTimeout(()=>{if(cp.isConnected){cp.classList.remove('done');cp.textContent='⧉'}},1400)}return}
   if(e.target.closest('#hBadge')){const n=nextHearing();if(n){state.hearing.date=n;state.hearing.minutes=prevHearing(n)||state.hearing.minutes;queueHearing()}tab='agenda';render();return}
   if(dashClick(e))return;
   const gh=e.target.closest('tr.grp');
