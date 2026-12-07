@@ -4,21 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BBS Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="desk.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%23c2570c%27/%3E%3Cpath d=%27M8 25V12l8-5 8 5v13z%27 fill=%27%23fff%27/%3E%3Crect x=%2713.5%27 y=%2717%27 width=%275%27 height=%278%27 fill=%27%23c2570c%27/%3E%3C/svg%3E">
 <script src="jszip.min.js"></script>
 <style>
-:root{--ink:#1d2433;--mut:#5f6b7f;--line:#d9deea;--bg:#f2f4f9;--card:#fff;--pri:#1f3a6e;--pri2:#2f56a6;--ok:#17703f;--okbg:#e3f4ea;--bad:#a12626;--badbg:#fbe8e8;--warn:#8a5a00;--warnbg:#fff3d6}
-*{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:var(--pri);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{margin:0;font-size:17px;font-weight:600}
-header .sub{opacity:.8;font-size:12.5px}
-header .chip{margin-left:auto;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:99px;font-size:12.5px}
-header a.back{color:#fff;opacity:.8;font-size:12.5px;text-decoration:none}
+:root{--hdr:linear-gradient(135deg,#1f3a6e 0%,#9a3f12 62%,#c2570c 100%);--hdr-glow:rgba(194,87,12,.28);--accent:#c2570c;--accent-dark:#a24708;--logo-ink:#1f3a6e;--logo-pin:#fbbf24;
+  --ink:#2d3a4a;--mut:#6b7a8d;--line:rgba(174,192,222,.6);--card:#fff;--pri:#c2570c;--pri2:#a24708;--ok:#17703f;--okbg:#e3f4ea;--bad:#a12626;--badbg:#fbe8e8;--warn:#8a5a00;--warnbg:#fff3d6}
+header{position:sticky;top:0}
+header a.back{color:#fff;opacity:.85;font-size:.75rem;font-weight:700;text-decoration:none}
 header a.back:hover{opacity:1;text-decoration:underline}
-nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:0 18px;position:sticky;top:0;z-index:5}
-nav button{border:0;background:none;padding:12px 16px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent}
-nav button.on{color:var(--pri);border-color:var(--pri);font-weight:600}
-main{max-width:1180px;margin:0 auto;padding:20px 18px 90px}
+.chip{user-select:none}
+.qbtn{font:inherit;font-size:.72rem;font-weight:800;border:0;border-radius:10px;padding:5px 10px;cursor:pointer;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent-dark);white-space:nowrap}
+.qbtn:hover{background:var(--accent);color:#fff}
+.qbtn.ok{background:#e3f4ea;color:#17703f}.qbtn.ok:hover{background:#17703f;color:#fff}
+tr.qrow{cursor:pointer}
+.qhist{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:.78rem}
+.qhist li{display:flex;gap:10px}.qhist .d{color:var(--soft);min-width:84px}.qhist li.bbs{font-weight:700;color:var(--accent-dark)}
+.qdays{font-family:Nunito,sans-serif;font-weight:800}
+.qdays.w1{color:#b45309}.qdays.w2{color:#b91c1c}
+.dash-note{font-size:.72rem;color:var(--soft);margin:-6px 0 14px}
+.qerr{background:#fbe8e8;color:#a12626;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.82rem}
+.tab-btn .tab-icon{margin-right:2px}
+.auth-gate{background:var(--hdr)!important}.auth-btn{background:var(--hdr)!important}.auth-brand .brand-logo rect{fill:var(--accent)!important;fill-opacity:1!important}.auth-card input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)!important}.loader-ring{border-color:color-mix(in srgb,var(--accent) 15%,transparent)!important;border-top-color:var(--accent)!important}
+.card{border:0;border-radius:var(--radius);box-shadow:var(--shadow-out)}
+.bbs-work table{border-radius:var(--radius-sm)}
+.paper th{text-transform:none;letter-spacing:0;font-weight:700}.paper tbody tr:hover td,.paper tr:hover td{background:none}
+.bbs-work{max-width:1180px;margin:0 auto;padding:20px 18px 90px}
 .banner{background:var(--warnbg);color:var(--warn);border:1px solid #f0d99a;border-radius:8px;padding:8px 12px;margin-bottom:16px;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
@@ -35,8 +47,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9db6e8;border-color:v
 .btn.sm{padding:3px 9px;font-size:12.5px}.btn.dng{color:var(--bad)}
 .muted{color:var(--mut);font-size:12.5px;margin-top:6px}
 .nov{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px;background:#fafbfe}
-.nov .hd{display:flex;gap:8px;align-items:center;margin-bottom:4px}.nov .hd b{font-size:13px}
-.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#e9edf6;color:var(--mut)}
+.nov .hd{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.nov .hd b{font-size:13px}
+.tag{white-space:nowrap;display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#e9edf6;color:var(--mut)}
 .tag.ok{background:var(--okbg);color:var(--ok)}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.warn{background:var(--warnbg);color:var(--warn)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 24px;display:flex;gap:10px;align-items:center;justify-content:flex-end;z-index:6}
 .bar .nx{margin-right:auto}
@@ -72,17 +84,45 @@ tr.grp td{background:#e8eefb;font-weight:600;cursor:pointer;border-top:2px solid
 .si{padding:8px 11px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eef1f7}
 .si:last-child{border-bottom:0}.si.on,.si:hover{background:#eef3ff}
 .si span:nth-child(2){color:var(--mut);font-size:12.5px;flex:1 1 140px}
-@media print{header,nav,.bar,.banner,.noprint,.split>div:first-child{display:none!important}main{padding:0;max-width:none}.split{display:block}.paper{border:0;box-shadow:none;padding:0;max-width:none}.paper.bordered{outline:0}.paper .brk{page-break-before:always;border:0;color:#fff;margin:0}.paper.lt{width:auto;min-height:0}.letter{min-height:10.9in}.letter .ph{background:none}}
+@media print{header,.tab-bar,#tab-dashboard,#authGate,#loadingScreen,.bar,.banner,.noprint,.split>div:first-child{display:none!important}.bbs-work{padding:0;max-width:none}.split{display:block}.paper{border:0;box-shadow:none;padding:0;max-width:none}.paper.bordered{outline:0}.paper .brk{page-break-before:always;border:0;color:#fff;margin:0}.paper.lt{width:auto;min-height:0}.letter{min-height:10.9in}.letter .ph{background:none}}
 </style>
 </head>
 <body>
+<div id="authGate" class="auth-gate" style="display:none">
+  <form id="authForm" class="auth-card" autocomplete="on">
+    <div class="auth-title auth-brand"><svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff" fill-opacity=".2"/><path d="M7 25V12.5L16 7l9 5.5V25z" fill="#fff"/><path d="M7 12.5 16 7l9 5.5" fill="none" stroke="var(--logo-pin)" stroke-width="1.6" stroke-linejoin="round"/><rect x="11" y="15" width="3" height="4" rx=".6" fill="var(--logo-ink)" fill-opacity=".55"/><rect x="18" y="15" width="3" height="4" rx=".6" fill="var(--logo-ink)" fill-opacity=".55"/><rect x="14" y="20" width="4" height="5" rx=".6" fill="var(--logo-ink)"/></svg> BBS Desk</div>
+    <div class="auth-sub">Sign in with the same email and password as the permit trackers</div>
+    <label class="auth-label" for="authEmail">Email</label>
+    <input id="authEmail" type="email" autocomplete="username" required>
+    <label class="auth-label" for="authPassword">Password</label>
+    <input id="authPassword" type="password" autocomplete="current-password" required>
+    <button type="submit" class="auth-btn" id="authSubmit">Sign in</button>
+    <div class="auth-error" id="authError"></div>
+  </form>
+</div>
+<div id="loadingScreen"><div class="loader-ring"></div><div class="loader-text" id="loaderText">Opening the BBS Desk…</div></div>
 <header>
-  <div><h1>BBS Desk · Board of Building Standards &amp; Building Appeals</h1><div class="sub">Case intake · agendas · resolutions</div></div>
-  <div class="chip" id="chip"></div>
-  <a class="back" href="../">← All desks</a>
+  <div class="brand"><svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff" fill-opacity=".2"/><path d="M7 25V12.5L16 7l9 5.5V25z" fill="#fff"/><path d="M7 12.5 16 7l9 5.5" fill="none" stroke="var(--logo-pin)" stroke-width="1.6" stroke-linejoin="round"/><rect x="11" y="15" width="3" height="4" rx=".6" fill="var(--logo-ink)" fill-opacity=".55"/><rect x="18" y="15" width="3" height="4" rx=".6" fill="var(--logo-ink)" fill-opacity=".55"/><rect x="14" y="20" width="4" height="5" rx=".6" fill="var(--logo-ink)"/></svg>
+    <div><h1>BBS Desk</h1><div class="header-sub">Board of Building Standards &amp; Building Appeals</div></div>
+  </div>
+  <div class="header-right">
+    <div class="last-updated" id="lastUpdated" title="Last time the city's violations layer was edited"></div>
+    <div class="record-count-badge" id="qBadge">— in appeal</div>
+    <div class="record-count-badge" id="chip"></div>
+    <a class="back" href="../">All desks</a>
+    <button class="logout-btn" id="logoutBtn" style="display:none">Sign out</button>
+  </div>
 </header>
-<nav id="nav"></nav>
-<main><div class="banner noprint">Cases, docket numbers and settings are saved in <b>this browser</b> only. Other computers start empty, so use Settings → Export backup and Import backup to move them. Violation and county owner details are looked up live; anything that doesn't come back can be typed by hand. Wording follows the sample agendas and the A-005-26 resolution.</div><div id="app"></div></main>
+<nav class="tab-bar" id="tabBar">
+  <button class="tab-btn active" data-tab="dashboard"><span class="tab-icon">📊</span> Dashboard</button>
+  <button class="tab-btn" data-tab="intake"><span class="tab-icon">📥</span> Intake</button>
+  <button class="tab-btn" data-tab="cases"><span class="tab-icon">🗂️</span> Cases</button>
+  <button class="tab-btn" data-tab="agenda"><span class="tab-icon">🗓️</span> Agenda</button>
+  <button class="tab-btn" data-tab="resolution"><span class="tab-icon">📜</span> Resolutions</button>
+  <button class="tab-btn" data-tab="settings"><span class="tab-icon">⚙️</span> Settings</button>
+</nav>
+<div class="tab-panel active" id="tab-dashboard"></div>
+<div class="tab-panel" id="tab-work"><main class="bbs-work"><div class="banner noprint" id="banner"></div><div id="app"></div></main></div>
 <div id="toast"></div>
 
 <script>
@@ -175,11 +215,11 @@ function queueCase(id){if(!dbx)return;dirty.add(id);later(id,()=>{const c=state.
 function queueConfig(){if(dbx)later('cfg',()=>dbx.doc('bbs/config').set({floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards}))}
 function queueHearing(){if(dbx)later('hear',()=>dbx.doc('bbs/hearing').set({...state.hearing}))}
 async function claimDocket(c){
+  if(dbx.claim){const id=await dbx.claim(c,nextNum(),state.year);c.docket=id;c.id=id;if(!state.cases.find(x=>x.id===id))state.cases.push({...c});
+    state.counter={year:state.year,highest:Math.max(docketNum(id),state.counter.year===state.year?state.counter.highest:0)};return id}
   let n=nextNum();
   for(let i=0;i<25;i++,n++){
     const id=fmtDocket(n,state.year),ref=dbx.doc('cases/'+id);
-    const a=await ref.acquire({holder:HOLDER,ttlMs:15000});
-    if(!a.acquired)continue;
     const ex=await ref.get();
     if(ex.exists&&ex.data()&&ex.data().docket)continue;
     c.docket=id;c.id=id;await ref.set(strip(c));
@@ -191,20 +231,55 @@ async function claimDocket(c){
   }
   throw new Error('No free docket number found');
 }
-function initStorage(){
-  try{dbx=localDb()}catch(e){dbx=null}
-  if(!dbx){syncNote='Browser storage is unavailable: changes are not saved';chipUpdate();return}
-  const calm=()=>{const a=document.activeElement,app=$('#app');return !(a&&app&&app.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))};
-  const refresh=()=>{if(!synced){synced=true;syncNote='saved in this browser';return}if(calm()&&tab!=='intake')render();else chipUpdate()};
-  dbx.collection('cases').onSnapshot(s=>{
-    state.cases=s.docs.filter(d=>d.data()&&d.data().docket).map(d=>dirty.has(d.id)&&state.cases.find(x=>x.id===d.id)||({...d.data(),id:d.id}));refresh()});
-  dbx.doc('bbs/config').onSnapshot(s=>{if(s.exists){const d=s.data();state.floor=d.floor||state.floor;state.year=d.year||state.year;state.chair=d.chair||state.chair;state.wards={...WARDS,...(d.wards||{})}}refresh()});
-  dbx.doc('bbs/hearing').onSnapshot(s=>{if(s.exists)state.hearing={...state.hearing,...s.data()};refresh()});
-  dbx.doc('bbs/counter').onSnapshot(s=>{if(s.exists)state.counter={year:s.data().year,highest:+s.data().highest||0};refresh()});
-  synced=true;syncNote='saved in this browser';
+/* Shared storage = the trackers' Firebase project (permit-staff-tracker), collections bbs_cases + bbs_meta.
+   Needs the rules in bbs/README.md; until they are published, the Desk falls back to this browser. */
+const FIREBASE_CONFIG={apiKey:'AIzaSyDsMquQ_JvP_zrakorP5-BJitaPeguv-O4',authDomain:'permit-staff-tracker.firebaseapp.com',projectId:'permit-staff-tracker',storageBucket:'permit-staff-tracker.firebasestorage.app',messagingSenderId:'652613023831',appId:'1:652613023831:web:0835988342fed73aa0cb12'};
+const FB='https://www.gstatic.com/firebasejs/10.14.1/';
+const OFFLINE=new URLSearchParams(location.search).has('offline');
+let storageMode='local';
+function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(t)})}
+function fireDb(db){
+  const ref=p=>{const [c,id]=p.split('/');return db.collection(c==='cases'?'bbs_cases':'bbs_meta').doc(id)};
+  const wrap=x=>({exists:x.exists,data:()=>x.data()});
+  return{
+    doc:p=>({set:v=>ref(p).set(v),get:async()=>wrap(await ref(p).get()),delete:()=>ref(p).delete(),onSnapshot:(f,e)=>ref(p).onSnapshot(x=>f(wrap(x)),e)}),
+    collection:()=>({onSnapshot:(f,e)=>db.collection('bbs_cases').onSnapshot(x=>f({docs:x.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e)}),
+    /* docket numbers are claimed in a transaction, so two people saving at once never get the same number */
+    claim:(c,start,year)=>db.runTransaction(async tx=>{
+      const cref=db.collection('bbs_meta').doc('counter'),cur=await tx.get(cref);
+      let n=Math.max(start,(cur.exists&&cur.data().year===year?(+cur.data().highest||0):0)+1);
+      for(let i=0;i<40;i++,n++){
+        const id=fmtDocket(n,year),r=db.collection('bbs_cases').doc(id);
+        if((await tx.get(r)).exists)continue;
+        tx.set(r,strip({...c,docket:id}));tx.set(cref,{year,highest:n});return id;
+      }
+      throw new Error('No free docket number found');
+    }),
+  };
+}
+async function initStorage(db){
+  dbx=null;
+  if(db){
+    try{await db.collection('bbs_meta').doc('config').get();await db.collection('bbs_meta').doc('ping').set({at:Date.now()});dbx=fireDb(db);storageMode='shared'}
+    catch(e){console.warn('Shared BBS storage is not available yet:',e);storageMode='fallback'}
+  }
+  if(!dbx){try{dbx=localDb()}catch(e){dbx=null}}
+  if(!dbx){syncNote='storage unavailable: changes are not saved';chipUpdate();return}
+  syncNote=storageMode==='shared'?'shared with staff':'saved in this browser';
+  $('#banner').innerHTML=storageMode==='shared'
+    ?'Cases, docket numbers and settings are <b>shared</b> with everyone who signs in. Violation and county owner details are looked up live; anything that doesn\'t come back can be typed by hand.'
+    :`<b>Saved in this browser only.</b> ${storageMode==='fallback'?'Shared storage is not switched on yet (its Firestore rules have not been published), so ':''}other computers start empty; use Settings → Export backup / Import backup to move cases. Violation and county owner details are looked up live.`;
+  const calm=()=>{const a=document.activeElement;return !(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!a.closest('.sidebar'))};
+  const refresh=()=>{if(calm()&&tab!=='intake')render();else chipUpdate()};
+  const err=e=>{syncNote='storage error ('+((e&&e.code)||'unknown')+')';chipUpdate()};
+  dbx.collection('cases').onSnapshot(x=>{
+    state.cases=x.docs.filter(d=>d.data()&&d.data().docket).map(d=>dirty.has(d.id)&&state.cases.find(y=>y.id===d.id)||({...d.data(),id:d.id}));refresh()},err);
+  dbx.doc('bbs/config').onSnapshot(x=>{if(x.exists){const d=x.data();state.floor=d.floor||state.floor;state.year=d.year||state.year;state.chair=d.chair||state.chair;state.wards={...WARDS,...(d.wards||{})}}refresh()},err);
+  dbx.doc('bbs/hearing').onSnapshot(x=>{if(x.exists)state.hearing={...state.hearing,...x.data()};refresh()},err);
+  dbx.doc('bbs/counter').onSnapshot(x=>{if(x.exists)state.counter={year:x.data().year,highest:+x.data().highest||0};refresh()},err);
 }
 const council=n=>state.wards[n]||'';
-let tab='intake', draft=blank(), editingId=null, vnText='', lookMsg='', pick=null;
+let tab='dashboard', draft=blank(), editingId=null, vnText='', lookMsg='', pick=null;
 function blank(){return{received:today(),section:'Building',extension:false,prevDocket:'',address:'',parcel:'',ward:'',occupancy:'',structure:'',inspector:'',
   ownerName:'',ownerAddr:'',appName:'',appTitle:'',appPhone:'',appEmail:'',format:'Web-Ex',dept:'Bldg. & Hous.',request:'time',hearingDate:'',novs:[],outcome:null,county:null,cands:null}}
 
@@ -536,12 +611,161 @@ async function downloadDoc(name,html){
   catch(e){toast('Could not build the file ('+((e&&(e.code||e.message))||'error')+').')}
 }
 
+/* ---------- Dashboard: the live appeals queue ----------
+   Source: the city's Issued_Violations layer (same FeatureServer the Intake look-up uses).
+   A notice is "in appeal" while its RECORD_STATUS is BBS/BOZA Appeal or BBS Appeal; its
+   status history gives the appeal date and everything that happened after. Accela uses one
+   status for BBS and BOZA appeals, so zoning (BOZA) appeals can appear here too. */
+const Q={rows:null,err:'',loading:false,lastEdit:null};
+let qf={search:'',ward:'',scope:'open',age:'recent',track:'',dock:'',type:'',month:'',sort:'appeal',dir:-1};
+const qOpen=new Set();
+const Q_WAIT1=30,Q_WAIT2=60;
+async function loadQueue(){
+  if(Q.loading)return;Q.loading=true;Q.err='';if(tab==='dashboard')viewDashboard();
+  try{
+    const out='V_PERMIT_ID,ISSUE_DATE,RECORD_STATUS,RECORD_STATUS_DATE,ACTIVE_VIOLATION,ADDRESS,PARCEL_NUMBER,TYPE_OF_VIOLATION,OCCUPANCY_OR_USE,RECORD_STATUS_HISTORY_WITH_STATUS_DATE,DW_Ward2026,DW_Neighborhood,ACCELA_CITIZEN_ACCESS_URL';
+    let all=[],off=0;
+    for(;;){
+      const q=new URLSearchParams({where:"RECORD_STATUS_HISTORY_WITH_STATUS_DATE LIKE '%BBS%' OR RECORD_STATUS LIKE '%BBS%'",outFields:out,returnGeometry:'false',resultOffset:String(off),resultRecordCount:'1000',f:'json'});
+      const j=await (await fetch(LAYER+'?'+q,{signal:AbortSignal.timeout(30000)})).json();
+      if(j.error)throw new Error(j.error.message||'GIS error');
+      const f=(j.features||[]).map(x=>x.attributes);all=all.concat(f);
+      if(!j.exceededTransferLimit||!f.length)break;off+=f.length;
+    }
+    Q.rows=all.map(parseAppeal).filter(r=>r.appeal||r.open);
+    fetch(LAYER.replace(/\/query$/,'')+'?f=json').then(r=>r.json()).then(m=>{Q.lastEdit=m.editingInfo&&m.editingInfo.lastEditDate;hdrUpdate()}).catch(()=>{});
+  }catch(e){Q.err=(e&&e.message)||String(e)}
+  Q.loading=false;hdrUpdate();if(tab==='dashboard')viewDashboard();
+}
+function parseAppeal(a){
+  const hist=String(a.RECORD_STATUS_HISTORY_WITH_STATUS_DATE||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map(l=>{
+    const m=/^(\d+)\.\s*(.*?)\s*\((\d{4}-\d{2}-\d{2})\)\s*$/.exec(l);return m?{n:+m[1],text:m[2],date:m[3]}:{n:0,text:l,date:''}});
+  let bi=-1;hist.forEach((h,i)=>{if(/BBS/i.test(h.text))bi=i});
+  const ap=bi>=0?hist[bi]:null,open=/BBS/i.test(a.RECORD_STATUS||'');
+  const after=bi>=0?hist.slice(bi+1):[];
+  return{id:a.V_PERMIT_ID,addr:a.ADDRESS||'',ward:a.DW_Ward2026?String(a.DW_Ward2026):'',hood:a.DW_Neighborhood||'',
+    type:a.TYPE_OF_VIOLATION||'(no type)',occ:a.OCCUPANCY_OR_USE||'',parcel:a.PARCEL_NUMBER||'',issue:epochToDate(a.ISSUE_DATE),
+    status:a.RECORD_STATUS||'',statusDate:epochToDate(a.RECORD_STATUS_DATE),active:a.ACTIVE_VIOLATION||'',url:a.ACCELA_CITIZEN_ACCESS_URL||'',
+    hist,bbsIdx:bi,appeal:ap?ap.date:(open?epochToDate(a.RECORD_STATUS_DATE):''),
+    condemn:ap?/^Condemnation/i.test(ap.text):/condemn/i.test(a.TYPE_OF_VIOLATION||''),open,
+    days:ap?(open?dayDiff(ap.date,today()):(after[0]&&after[0].date?dayDiff(ap.date,after[0].date):null)):null};
+}
+const qDocket=id=>state.cases.find(c=>(c.novs||[]).some(n=>String(n.no||'').toUpperCase()===String(id).toUpperCase()));
+function hdrUpdate(){
+  const b=$('#qBadge');if(b)b.textContent=Q.rows?Q.rows.filter(r=>r.open).length.toLocaleString()+' in appeal':Q.err?'GIS unavailable':'— in appeal';
+  const l=$('#lastUpdated');if(l&&Q.lastEdit){const d=new Date(Q.lastEdit);l.innerHTML=`<span class="updated-label">GIS updated</span> <span class="updated-time">${d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>`}
+}
+const yearAgo=()=>addDays(today(),-365);
+function qBase(){ /* scope only */
+  const rows=Q.rows||[];
+  if(qf.scope==='open')return rows.filter(r=>r.open);
+  if(qf.scope==='moved')return rows.filter(r=>!r.open&&r.appeal>=yearAgo());
+  return rows;
+}
+function qMatch(r,skip){
+  if(skip!=='age'&&qf.age&&qf.scope!=='moved'){const recent=!r.appeal||r.appeal>=yearAgo();if((qf.age==='recent')!==recent)return false}
+  if(skip!=='ward'&&qf.ward&&r.ward!==qf.ward)return false;
+  if(skip!=='track'&&qf.track&&(qf.track==='c')!==r.condemn)return false;
+  if(skip!=='dock'&&qf.dock&&(qf.dock==='y')!==!!qDocket(r.id))return false;
+  if(skip!=='type'&&qf.type&&r.type!==qf.type)return false;
+  if(skip!=='month'&&qf.month&&String(r.appeal).slice(0,7)!==qf.month)return false;
+  if(skip!=='search'&&qf.search){const q=qf.search.toLowerCase();const d=qDocket(r.id);
+    if(!(r.id+' '+r.addr+' '+r.type+' '+r.status+' '+(d?d.docket+' '+d.ownerName:'')).toLowerCase().includes(q))return false}
+  return true;
+}
+const qFiltered=()=>qBase().filter(r=>qMatch(r));
+function qChip(label,k,v,n){return `<div class="chip${qf[k]===v?' active':''}" data-qk="${k}" data-qv="${esc(v)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</span> <span class="cnt">${n}</span></div>`}
+function viewDashboard(){
+  const el=$('#tab-dashboard');
+  if(!Q.rows){
+    el.innerHTML=`<div class="main" style="max-width:900px;margin:0 auto">${Q.err?`<div class="qerr">The city's violations layer could not be read (${esc(Q.err)}). <button class="qbtn" id="qRetry">Try again</button></div>`:'<div class="empty" style="padding:60px">Loading the appeals queue from the city GIS…</div>'}</div>`;return;
+  }
+  const base=qBase(),cnt=(k,f)=>base.filter(r=>qMatch(r,k)&&f(r)).length;
+  const wards=[...new Set((Q.rows||[]).map(r=>r.ward).filter(Boolean))].sort((a,b)=>a-b);
+  const types=Object.entries(base.filter(r=>qMatch(r,'type')).reduce((m,r)=>(m[r.type]=(m[r.type]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]);
+  const all=Q.rows;
+  el.innerHTML=`<div class="layout"><aside class="sidebar">
+    <div><div class="sec-label">Search</div><div class="search-wrap"><span class="search-icon">🔍</span><input type="text" id="qSearch" placeholder="Notice, address, docket, owner…" value="${esc(qf.search)}"></div></div>
+    <div><div class="sec-label">Show</div><div class="chip-group">
+      ${qChip('In appeal now','scope','open',all.filter(r=>r.open).length)}
+      ${qChip('Moved on (last 12 months)','scope','moved',all.filter(r=>!r.open&&r.appeal>=yearAgo()).length)}
+      ${qChip('All appeals on record','scope','all',all.length)}</div></div>
+    ${qf.scope!=='moved'?`<div><div class="sec-label">Appeal logged</div><div class="chip-group">
+      ${qChip('Last 12 months','age','recent',cnt('age',r=>!r.appeal||r.appeal>=yearAgo()))}${qChip('More than 12 months ago','age','old',cnt('age',r=>r.appeal&&r.appeal<yearAgo()))}${qChip('Any time','age','',cnt('age',()=>true))}</div></div>`:''}
+    <div><div class="sec-label">Docket</div><div class="chip-group">
+      ${qChip('All','dock','',cnt('dock',()=>true))}${qChip('Not docketed yet','dock','n',cnt('dock',r=>!qDocket(r.id)))}${qChip('Docketed','dock','y',cnt('dock',r=>!!qDocket(r.id)))}</div></div>
+    <div><div class="sec-label">Track</div><div class="chip-group">
+      ${qChip('All','track','',cnt('track',()=>true))}${qChip('Condemnation','track','c',cnt('track',r=>r.condemn))}${qChip('Non-condemnation','track','n',cnt('track',r=>!r.condemn))}</div></div>
+    <div><div class="sec-label">Ward</div><div class="select-wrap"><select id="qWard"><option value="">All wards</option>${wards.map(w=>`<option value="${w}" ${qf.ward===w?'selected':''}>Ward ${w}${council(w)?' · '+esc(council(w)):''}</option>`).join('')}</select></div></div>
+    <div><div class="sec-label">Violation type</div><div class="chip-group">${qChip('All types','type','',types.reduce((s,t)=>s+t[1],0))}${types.map(([t,n])=>qChip(t,'type',t,n)).join('')}</div></div>
+  </aside><div class="main" id="dashMain"></div></div>`;
+  dashMain();
+}
+function bars(rows,color,activeKey,k){
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return rows.map(([lbl,n,key])=>`<div class="bar-row${activeKey&&activeKey===key?' bar-active':''}" ${k?`data-qk="${k}" data-qv="${esc(key)}" style="cursor:pointer"`:''}><div class="bar-lbl" title="${esc(lbl)}">${esc(lbl)}</div><div class="bar-track"><div class="bar-fill" style="width:${n/max*100}%;background:${color}"></div></div><div class="bar-num">${n}</div></div>`).join('')||'<div class="empty">Nothing to show.</div>';
+}
+function dashMain(){
+  const m=$('#dashMain');if(!m)return;
+  const openAll=(Q.rows||[]).filter(r=>r.open),isRecent=r=>!r.appeal||r.appeal>=yearAgo();
+  const rows=qFiltered(),open=openAll.filter(r=>!qf.age||(qf.age==='recent')===isRecent(r)),stale=openAll.filter(r=>!isRecent(r)).length;
+  const notDock=open.filter(r=>!qDocket(r.id)).length,cond=open.filter(r=>r.condemn).length,old=open.filter(r=>r.days!=null&&r.days>=Q_WAIT2).length;
+  /* appeals filed per month, last 12 months (all notices on record, so the trend is complete) */
+  const months=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push(d.toISOString().slice(0,7))}
+  const byMonth=months.map(k=>[new Date(k+'-15').toLocaleDateString('en-US',{month:'short',year:'2-digit'}),(Q.rows||[]).filter(r=>String(r.appeal).slice(0,7)===k).length,k]);
+  const byStatus=Object.entries(rows.reduce((a,r)=>(a[r.status||'—']=(a[r.status||'—']||0)+1,a),{})).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>[k,n,k]);
+  const sorters={id:r=>r.id,addr:r=>r.addr,ward:r=>+r.ward||0,type:r=>r.type,appeal:r=>r.appeal,days:r=>r.days==null?-1:r.days,status:r=>r.status,dock:r=>{const d=qDocket(r.id);return d?d.docket:''}};
+  const sf=sorters[qf.sort]||sorters.days;
+  rows.sort((a,b)=>{const x=sf(a),y=sf(b);return (x<y?-1:x>y?1:0)*qf.dir});
+  const th=(k,l)=>`<th class="sortable-th${qf.sort===k?' sort-active '+(qf.dir>0?'sort-asc':'sort-desc'):''}" data-qs="${k}">${l} <span class="sort-icon">↕</span></th>`;
+  const scopeName={open:'In appeal now',moved:'Moved on since appeal (last 12 months)',all:'All appeals on record'}[qf.scope];
+  m.innerHTML=`${Q.err?`<div class="qerr">Could not refresh from the city GIS (${esc(Q.err)}). Showing the last data loaded.</div>`:''}
+  <div class="kpi-strip">
+    <div class="kpi"><div class="kpi-label">In appeal now</div><div class="kpi-val">${open.length}</div><div class="kpi-pill p-blue">${qf.age==='recent'?'logged in the last 12 months':qf.age==='old'?'logged over 12 months ago':'any time'}</div></div>
+    <div class="kpi"><div class="kpi-label">Not docketed yet</div><div class="kpi-val" style="cursor:pointer" data-qk="dock" data-qv="n">${notDock}</div><div class="kpi-pill p-amber">no case on this Desk</div></div>
+    <div class="kpi"><div class="kpi-label">Condemnation</div><div class="kpi-val">${cond}</div><div class="kpi-pill p-red">of ${open.length} in appeal</div></div>
+    <div class="kpi"><div class="kpi-label">Waiting ${Q_WAIT2}+ days</div><div class="kpi-val">${old}</div><div class="kpi-pill p-cyan">since the appeal was logged</div></div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card"><div class="chart-title"><span class="chart-dot" style="background:var(--accent)"></span>Appeals logged by month<span class="chart-hint">click a month to filter</span></div><div class="chart-sub">Every notice whose history shows a BBS/BOZA Appeal step, last 12 months</div><div class="bar-chart">${bars(byMonth,'var(--accent)',qf.month,'month')}</div></div>
+    <div class="chart-card"><div class="chart-title"><span class="chart-dot" style="background:#1f3a6e"></span>Current status<span class="chart-hint">${esc(scopeName)}</span></div><div class="chart-sub">Where the listed notices stand in Accela today</div><div class="bar-chart">${bars(byStatus,'#1f3a6e')}</div></div>
+  </div>
+  <div class="table-card"><div class="table-header"><div class="table-title">${esc(scopeName)}</div><div class="table-meta">${rows.length} notice${rows.length===1?'':'s'}${qf.month?` · appealed ${esc(qf.month)} <a href="#" data-qclear="month">clear</a>`:''}</div></div>
+  <p class="dash-note" style="padding:0 18px">Accela uses one status for BBS and BOZA appeals, so a zoning appeal can show up here.${stale&&qf.age==='recent'?` ${stale} older notices still carry the appeal status in Accela; see “More than 12 months ago”.`:''} Click a row for its full status history.</p>
+  <div style="overflow:auto"><table><thead><tr>${th('id','Notice')}${th('addr','Address')}${th('ward','Ward')}${th('type','Violation')}${th('appeal','Appeal logged')}${th('days',qf.scope==='open'?'Days in appeal':'Days to next step')}${th('status','Status now')}${th('dock','Docket')}<th></th></tr></thead>
+  <tbody>${rows.slice(0,400).map(r=>{const d=qDocket(r.id),o=qOpen.has(r.id);
+    return `<tr class="qrow" data-qid="${esc(r.id)}"><td class="primary">${esc(r.id)}${r.condemn?' <span class="tag bad" title="Condemnation track">C</span>':''}</td><td>${esc(street(r.addr))}</td><td>${esc(r.ward)}</td><td>${esc(r.type)}</td><td>${esc(r.appeal?longD(r.appeal):'—')}</td>
+    <td><span class="qdays ${r.days>=Q_WAIT2?'w2':r.days>=Q_WAIT1?'w1':''}">${r.days==null?'—':r.days}</span></td><td>${esc(r.status)}</td>
+    <td>${d?`<b>${esc(d.docket)}</b>`:'<span class="muted" style="margin:0">—</span>'}</td>
+    <td style="text-align:right">${d?`<button class="qbtn ok" data-opencase="${esc(d.id)}">Open case</button>`:`<button class="qbtn" data-startcase="${esc(r.id)}">Start case →</button>`}</td></tr>
+    ${o?`<tr class="detail-row"><td colspan="9"><div style="display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:18px;padding:10px 6px">
+      <div style="font-size:.8rem;line-height:1.6"><div><b>Issued</b> ${esc(longD(r.issue)||'—')}</div><div><b>Parcel</b> ${esc(r.parcel||'—')}</div><div><b>Use</b> ${esc(r.occ||'—')}</div><div><b>Neighborhood</b> ${esc(r.hood||'—')}</div><div><b>Violation active</b> ${esc(r.active||'—')}</div>${r.url?`<div><a href="${esc(r.url)}" target="_blank" rel="noopener">Open in Accela ↗</a></div>`:''}</div>
+      <ul class="qhist">${r.hist.map((h,i)=>`<li class="${i===r.bbsIdx?'bbs':''}"><span class="d">${esc(h.date?longD(h.date):'')}</span><span>${esc(h.text)}</span></li>`).join('')}</ul></div></td></tr>`:''}`}).join('')||'<tr><td colspan="9" class="empty">No notices match these filters.</td></tr>'}</tbody></table></div>
+  ${rows.length>400?`<p class="dash-note" style="padding:10px 18px">Showing the first 400. Narrow the filters to see the rest.</p>`:''}</div>`;
+}
+function dashClick(e){
+  if(tab!=='dashboard')return false;
+  const ch=e.target.closest('[data-qk]');
+  if(ch){const k=ch.dataset.qk,v=ch.dataset.qv;qf[k]=(k!=='scope'&&qf[k]===v)?'':v;viewDashboard();return true}
+  const cl=e.target.closest('[data-qclear]');if(cl){e.preventDefault();qf[cl.dataset.qclear]='';viewDashboard();return true}
+  const s=e.target.closest('[data-qs]');if(s){const k=s.dataset.qs;qf.dir=qf.sort===k?-qf.dir:(k==='days'||k==='appeal'?-1:1);qf.sort=k;dashMain();return true}
+  if(e.target.closest('#qRetry')){loadQueue();return true}
+  const sc=e.target.closest('[data-startcase]');
+  if(sc){draft=blank();editingId=null;vnText=sc.dataset.startcase;lookMsg='';tab='intake';render();const b=$('#lookup');if(b)b.click();return true}
+  const oc=e.target.closest('[data-opencase]');
+  if(oc){const c=state.cases.find(x=>x.id===oc.dataset.opencase);fltText=c?c.docket:'';tab='cases';render();return true}
+  const row=e.target.closest('tr.qrow');
+  if(row&&!e.target.closest('a,button')){const id=row.dataset.qid;qOpen.has(id)?qOpen.delete(id):qOpen.add(id);dashMain();return true}
+  return false;
+}
+
 /* ---------- views ---------- */
 const TABS=[['intake','Intake'],['cases','Cases'],['agenda','Agenda'],['resolution','Resolutions'],['settings','Settings']];
 function render(){
-  $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  $('#tab-dashboard').classList.toggle('active',tab==='dashboard');$('#tab-work').classList.toggle('active',tab!=='dashboard');
   chipUpdate();
-  ({intake:viewIntake,cases:viewCases,agenda:viewAgenda,resolution:viewResolution,settings:viewSettings})[tab]();
+  ({dashboard:viewDashboard,intake:viewIntake,cases:viewCases,agenda:viewAgenda,resolution:viewResolution,settings:viewSettings})[tab]();
 }
 const F=(label,key,type='text',extra='')=>`<label>${label}</label><input data-f="${key}" type="${type}" value="${esc(draft[key])}" ${extra}>`;
 
@@ -674,6 +898,7 @@ function viewSettings(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
+  if(dashClick(e))return;
   const gh=e.target.closest('tr.grp');
   if(gh&&!e.target.closest('button')){collapsed[gh.dataset.gh]=!collapsed[gh.dataset.gh];viewCases();return}
   const t=e.target.closest('button'); if(!t) return;
@@ -696,7 +921,7 @@ document.addEventListener('click',async e=>{
     if(draft.parcel&&(!draft.county||draft.county.parcel_id!==draft.parcel)){
       const pr=await parcelById(draft.parcel);
       if(pr.rows[0]){draft.county=pr.rows[0];applyCounty(pr.rows[0],false);cmsg=pr.live?' County owner record loaded.':' The county lookup could not be reached; showing demo parcel data.'}
-      else cmsg=' No county record found for parcel '+draft.parcel+'.';
+      else cmsg=pr.live?' No county record found for parcel '+draft.parcel+'.':' The county owner lookup could not be reached; enter the owner by hand.';
     }
     lookMsg=(r.rows.length?`Found ${r.rows.length} of ${nums.length}${r.live?'':' — the city GIS could not be reached, so only the demo numbers filled in; enter the rest by hand'}.`:(r.live?'No matching violation numbers.':'The city GIS could not be reached — enter the details by hand.'))+(miss.length&&r.rows.length?' Not found: '+miss.join(', ')+'.':'')+cmsg;
     viewIntake(); return}
@@ -736,8 +961,9 @@ document.addEventListener('click',async e=>{
     try{for(const c of demoCases(state.hearing.date)){if(!state.cases.find(x=>x.id===c.id)){await dbx.doc('cases/'+c.id).set(strip(c));if(!state.cases.find(x=>x.id===c.id))state.cases.push({...c})}}toast('Demo cases loaded.');render()}catch(e){toast('Could not load demo cases: '+((e&&(e.message||e.code))||e))}
     return}
   if(t.id==='export'){
-    if(!dbx)return;
-    saveBlob(`BBS Desk backup ${today()}.json`,new Blob([JSON.stringify({app:'bbs-desk',version:1,exported:new Date().toISOString(),data:dbx.dump()},null,2)],{type:'application/json'}));return}
+    const data={'bbs/config':{floor:+state.floor||1,year:state.year,chair:state.chair,wards:state.wards},'bbs/hearing':{...state.hearing},'bbs/counter':{...state.counter}};
+    state.cases.forEach(c=>{data['cases/'+c.id]=strip(c)});
+    saveBlob(`BBS Desk backup ${today()}.json`,new Blob([JSON.stringify({app:'bbs-desk',version:1,exported:new Date().toISOString(),data},null,2)],{type:'application/json'}));return}
   if(t.id==='import'){$('#importFile').click();return}
 });
 document.addEventListener('change',e=>{
@@ -753,12 +979,22 @@ document.addEventListener('change',async e=>{
     const j=JSON.parse(await f.text());
     if(!j||j.app!=='bbs-desk'||typeof j.data!=='object')throw new Error('not a BBS Desk backup');
     const n=Object.keys(j.data).filter(k=>k.startsWith('cases/')).length;
-    if(!confirm(`Replace everything on this Desk with the backup from ${j.exported?new Date(j.exported).toLocaleString():'the file'} (${n} case${n===1?'':'s'})?`))return;
-    dbx.load(j.data);toast(`Backup imported: ${n} case${n===1?'':'s'}.`);render();
+    if(dbx.load){
+      if(!confirm(`Replace everything on this Desk with the backup from ${j.exported?new Date(j.exported).toLocaleString():'the file'} (${n} case${n===1?'':'s'})?`))return;
+      dbx.load(j.data);
+    }else{
+      if(!confirm(`Add the ${n} case${n===1?'':'s'} from this backup to the shared Desk? Cases with the same docket number are overwritten; nothing else is deleted.`))return;
+      for(const [k,v] of Object.entries(j.data)){if(k.startsWith('cases/')||k==='bbs/config'||k==='bbs/hearing')await dbx.doc(k).set(v)}
+      const hi=Math.max(0,...Object.keys(j.data).filter(k=>k.startsWith('cases/')&&k.endsWith('-'+state.year)).map(k=>docketNum(k.slice(6))));
+      if(hi>(state.counter.year===state.year?state.counter.highest:0))await dbx.doc('bbs/counter').set({year:state.year,highest:hi});
+    }
+    toast(`Backup imported: ${n} case${n===1?'':'s'}.`);render();
   }catch(err){toast('Could not import: '+(err.message||err))}
 });
 function onEdit(e){
   const el=e.target;
+  if(el.id==='qSearch'){qf.search=el.value;dashMain();return}
+  if(el.id==='qWard'){qf.ward=el.value;viewDashboard();return}
   if(el.dataset.f!==undefined){
     draft[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;
     if(el.type==='checkbox'||el.dataset.f==='received'||el.dataset.f==='section'){if(el.dataset.f==='extension')draft.request=el.checked?'':'time';viewIntake()}
@@ -775,8 +1011,29 @@ function onEdit(e){
 }
 document.addEventListener('input',e=>{if(e.target.type!=='checkbox'&&e.target.id!=='preset'&&e.target.tagName!=='SELECT')onEdit(e)});
 document.addEventListener('change',e=>{if(e.target.id!=='importFile'&&e.target.id!=='sigFile'&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'||e.target.type==='date'))onEdit(e)});
-initStorage();
-render();
+async function boot(){
+  const gate=$('#authGate'),loader=$('#loadingScreen');
+  const start=async db=>{await initStorage(db);render();loader.style.display='none';loadQueue()};
+  if(OFFLINE){gate.style.display='none';return start(null)}
+  loader.style.display='none';gate.style.display='flex';
+  try{await loadScript(FB+'firebase-app-compat.js');await loadScript(FB+'firebase-auth-compat.js');await loadScript(FB+'firebase-firestore-compat.js')}
+  catch(e){$('#authError').textContent='Could not load the sign-in. Check the connection and reload.';return}
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  const auth=firebase.auth();let booted=false;
+  auth.onAuthStateChanged(u=>{
+    if(!u){gate.style.display='flex';$('#logoutBtn').style.display='none';return}
+    gate.style.display='none';$('#logoutBtn').style.display='';
+    if(booted)return;booted=true;loader.style.display='';start(firebase.firestore());
+  });
+  $('#authForm').addEventListener('submit',async e=>{
+    e.preventDefault();const btn=$('#authSubmit'),er=$('#authError');er.textContent='';btn.disabled=true;
+    try{await auth.signInWithEmailAndPassword($('#authEmail').value.trim(),$('#authPassword').value)}
+    catch(ex){er.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(ex.code||'')?'That email or password is not right.':/too-many/.test(ex.code||'')?'Too many tries. Wait a minute and try again.':(ex.message||'Sign-in failed.')}
+    finally{btn.disabled=false}
+  });
+  $('#logoutBtn').addEventListener('click',()=>auth.signOut().then(()=>location.reload()));
+}
+boot();
 </script>
 </body>
 </html>
